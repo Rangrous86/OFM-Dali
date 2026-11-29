@@ -14,7 +14,7 @@
 |---|---|
 | Bibliothek `OpenKNX/dali` | G1, G2 |
 | Fehler im Ausgangscode, bei RGBW behoben | G4, G16, G24 |
-| Fehler im Ausgangscode, offen | G3, G5, G6, G7, G8, G9, G10, G11, G12, G13, G14, G21, G22, G23 |
+| Fehler im Ausgangscode, offen | G3, G5, G6, G7, G8, G9, G10, G11, G12, G13, G14, G21, G22, G23, G25 |
 | Nur Log, Warnungen, Hinweise | G15, G17, G18, G19 |
 | Ideen und Vorschläge | G20, F1, F2, F3, F4 |
 | Mögliche Verbesserungen an der RGBW-Erweiterung | Abschnitt 6 (ohne Nummer) |
@@ -44,6 +44,7 @@ Kurzliste:
 | G22 | Broadcast *Schalten* setzt *Dimmen Status* nicht | alle |
 | G23 | HCL-Werte veralten im Modus *Manu* | alle mit HCL |
 | G24 | HCL beachtet keine Sperre | alle außer RGBW |
+| G25 | Szenen beachten keine Sperre | alle, nur mit Szenen |
 
 ## 1. Bibliothek `OpenKNX/dali`
 
@@ -234,6 +235,15 @@ Hier ist der Fehler im neuen RGBW-Zweig korrigiert; für die anderen Kanaltypen 
 - **Stand:** offen.
 - **Vorschlag:** den Kurvenwert vor der Abfrage auf *Manu* speichern.
 
+### G25 – Szenen beachten keine Sperre
+
+- **Wo:** `DaliChannel::koHandleScene` (Szenenobjekt am Einzel-EVG bzw. an der Gruppe) und `DaliModule::koHandleScene` (zentrales Szenenobjekt mit Szenentabelle).
+- **Was passiert:** Beide schicken `GO TO SCENE` bzw. beim Lernen `STORE ACTUAL LEVEL IN DTR` und `STORE DTR AS SCENE`, ohne die Sperre (`currentIsLocked`) zu prüfen. Alle anderen Befehle am Kanal (*Schalten*, *Dimmen*, *Farbe*) werden bei Sperre verworfen.
+- **Folge:** Ein gesperrter Einzel-EVG oder eine gesperrte Gruppe fährt bei einem Szenenabruf trotzdem die Szene an. Was beim Entsperren passiert, hängt von *Verhalten bei Entsperren* ab: Bei *Keine Änderung* bleibt die Szene stehen, bei *Anschalten*, *Ausschalten* oder *Fester Wert* wird sie überschrieben; bei RGBW mit *Bei Entsperren vorherigen Zustand wiederherstellen* kommt der während der Sperre gespeicherte Zustand. Der Status zeigt die Szene in keinem Fall (siehe F4).
+- **Betrifft:** alle Kanaltypen, nur wenn Szenen genutzt werden.
+- **Stand:** offen (gefunden 29.11. beim Durchsehen des Szenen-Codes).
+- **Vorschlag:** Szenenobjekt am Kanal bzw. an der Gruppe bei Sperre verwerfen, wie die anderen Befehle. Beim zentralen Szenenobjekt geht das nur für Einzeladresse und Gruppe; bei Broadcast und bei DALI-Gruppen, in denen gesperrte Kanäle liegen, kann das Gateway einzelne Treiber nicht ausnehmen. Dort müsste die Sperre dokumentiert oder die Szene mit F4 über die normale Ansteuerung ausgeführt werden.
+
 ## 4. Nur Log, Warnungen, Hinweise
 
 ### G15 – Compiler-Warnungen
@@ -283,8 +293,8 @@ Bei gemischten Anlagen (RGBW mit normalen Dimm- oder Schalttreibern) wirkt der P
 ### F4 – Vorschlag: Szenen insgesamt überarbeiten
 
 Heute werden DALI-Szenen 1:1 durchgereicht:
-- Die Werte stehen nur im Treiber (in der ETS über Schaltflächen hineingeschrieben, keine Projektparameter; bei einem Treibertausch verloren).
-- Die Zuordnung KNX-Szene → DALI-Szene → Adresse/Gruppe/Broadcast steht in einer getrennten Tabelle.
+- Die Werte stehen im Treiber. In der ETS sind sie je Einzel-EVG als Parameter hinterlegt (ohne Speicher im Gateway) und werden über die Schaltflächen *Schreiben*/*Lesen* übertragen. Nach einem Treibertausch müssen sie neu geschrieben werden. Gruppen haben keine eigenen Szenenwerte.
+- Das Szenenobjekt am Einzel-EVG bzw. an der Gruppe ruft KNX-Szene n als DALI-Szene n−1 auf. Für das zentrale Szenenobjekt steht die Zuordnung KNX-Szene → DALI-Szene → Adresse/Gruppe/Broadcast in einer getrennten Tabelle.
 - Die Farbe geht nur als RGB, ohne Weiß.
 - Vor allem: **Nach einer Szene ist das Gateway „blind“.** Es kennt die angefahrenen Werte nicht; *Schalten*, *Dimmen* und *Farbe Status* bleiben bei Einzel-EVGs, Gruppen und Broadcast auf dem alten Wert, und *Ein*, *Zurück*, Sperre und HCL arbeiten mit veralteten Werten weiter. Damit verlieren die Statusobjekte nach der ersten Szene ihren Sinn.
 
@@ -305,3 +315,10 @@ Diese Punkte betreffen nicht den Ausgangscode, sondern unsere RGBW-Erweiterung s
 - **Nicht möglich:** automatisch einblenden, sobald ein Kanal oder eine Gruppe auf RGBW steht. Die ETS kann ein Objekt nur von **einem** Parameter abhängig machen, nicht von 64 Kanälen und 16 Gruppen; das ginge höchstens über das ETS-Script.
 - **Zu beachten:** Bei bestehenden Projekten mit verknüpften Objekten 26/27 würde die ETS die Objekte nach dem Update ausblenden (ab Werk *Nein*); die Verknüpfungen müssten nach *Ja* neu gesetzt werden.
 - **Stand:** vorbereitet und wieder zurückgenommen (27.11.), soll mit einem späteren PR kommen.
+
+### Zentrales Szenenobjekt verwirft die Sammelfenster aller RGBW-Kanäle
+
+- **Heute:** `DaliModule::koHandleScene` ruft `rgbwCancelAll()` für jeden passenden Eintrag der Szenentabelle auf. Dabei werden offene Sammelfenster und Helligkeitsziele **aller** RGBW-Einzel-EVGs und -Gruppen verworfen, nicht nur der von der Szene betroffenen. Der Aufruf steht außerdem vor der Prüfung *Speichern erlauben*; auch ein Lernbefehl, der übersprungen wird, verwirft die Fenster.
+- **Folge:** Gerät ein Szenenabruf genau in die 80 ms, in denen an einem anderen RGBW-Kanal ein Fenster offen ist, geht dort der gesammelte Befehl verloren (die Lampe bleibt auf dem alten Wert). In der Praxis selten.
+- **Vorschlag:** nur die betroffenen Kanäle und Gruppen abbrechen (Einzeladresse: dieser Kanal; DALI-Gruppe: diese Gruppe und die Einzel-EVGs darin, soweit das Gateway die Zuordnung kennt; Broadcast: alle) und den Abbruch erst nach der Prüfung *Speichern erlauben* ausführen. Beim Lernen (`STORE DTR AS SCENE`) ist kein Abbruch nötig, weil sich der Pegel nicht ändert.
+- **Stand:** offen (gefunden 29.11.), späterer PR.
