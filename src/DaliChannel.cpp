@@ -132,8 +132,8 @@ void DaliChannel::loop1()
 // 5. A color for a switched-off channel goes out with ACTIVATE (after the window), the lamp stays off. Exception:
 //    brightness from the RGBW value (slider mode), there a color > 0 switches on.
 // 6. Broadcast: level only (module). Broadcast RGBW: own value, the channels keep their state.
-// 7. Lock: common lock of all channel types (level only, the driver keeps its color); a pending window is sent first,
-//    like a command that reached a DT6 channel before the lock.
+// 7. Lock: common lock of all channel types (level only, the driver keeps its color); a pending window is executed
+//    first, like a command that reached a DT6 channel before the lock (with a lock level: one fade with it).
 // 8. Staircase: not available with RGBW (ETS shows an error), isRgbw() is false for a staircase channel.
 // ---------------------------------------------------------------------------------------------------------
 bool DaliChannel::isRgbw()
@@ -972,11 +972,6 @@ void DaliChannel::koHandleLock(GroupObject &ko)
     if (currentIsLocked && _dimmDirection != DimmDirection::None)
         stopDimming();
 
-    // RGBW: a pending collection window holds telegrams that arrived before the lock / unlock command. They are sent
-    // now, before the lock behaviour, like on a DT6 channel (color and status stay consistent with the driver).
-    if (isRgbw() && _winPending)
-        rgbwFlush();
-
     uint8_t behave;
     uint8_t percent;
     if (currentIsLocked)
@@ -990,6 +985,23 @@ void DaliChannel::koHandleLock(GroupObject &ko)
         logDebugP("Unlocking");
         behave = _isGroup ? ParamDGWG_unlockbehave : ParamDGW_unlockbehave;
         percent = _isGroup ? ParamDGWG_unlockvalue : ParamDGW_unlockvalue;
+    }
+
+    // RGBW: a pending collection window holds telegrams that arrived before the lock / unlock command. They are
+    // executed, like on a DT6 channel, so color and status stay consistent with the driver.
+    if (isRgbw() && _winPending)
+    {
+        if (behave != PT_lock_no && _winColor && !RgbwHelper::isOff(currentColor))
+        {
+            // the lock behaviour sends a level next: the color goes as temporary color and is activated by that DAPC
+            // (one fade). A separate ACTIVATE would be cut off by the DAPC that follows directly.
+            sendColor(false);
+            rgbwCancel();
+        }
+        else
+        {
+            rgbwFlush();
+        }
     }
 
     uint8_t arc = 0;
