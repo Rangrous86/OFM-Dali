@@ -610,6 +610,7 @@ Basis ist `OpenKNX/OFM-Dali`, Branch `v1dev`, Commit `493201d`. Der Stand `rgbw-
 | `2f0afd5` | *Rot/Grün/Blau absolut* setzt die Status-Objekte wie *RGB Farbe* (RP8) |
 | `0a0b37a` | Applikationsbeschreibung: Farbe kurz vor der Sperre |
 | `adc9c31` | Relatives Dimmen: die gespeicherte Farbe geht nach dem Dimmen erneut mit `ACTIVATE` raus, unmittelbar vor der Endabfrage aus `v1dev` (B25 wieder behoben, ES6) |
+| `8dabb0c` | Applikationsbeschreibung: relatives Dimmen direkt nach einer Farbe |
 
 ### 9.2 Aufbau
 

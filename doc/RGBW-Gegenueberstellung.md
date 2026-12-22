@@ -5,7 +5,7 @@ Diese Gegenüberstellung zeigt, **was am Code geändert ist**: welche Dateien ne
 | | |
 |---|---|
 | **Vergleichsbasis** | `OpenKNX/OFM-Dali`, Branch `v1dev`, Commit `493201d` |
-| **Neuer Stand** | Fork `Rangrous86/OFM-Dali`, Branch `rgbw-v2`, Commit `adc9c31` (darin `0a0b37a`: nur Applikationsbeschreibung). Commits siehe [Testprotokoll, Abschnitt 9.1](RGBW-Testprotokoll.md#91-stand-und-änderungen) |
+| **Neuer Stand** | Fork `Rangrous86/OFM-Dali`, Branch `rgbw-v2`, Commit `8dabb0c`: Code-Stand `adc9c31`, dazu `0a0b37a` und `8dabb0c` (nur Applikationsbeschreibung). Commits siehe [Testprotokoll, Abschnitt 9.1](RGBW-Testprotokoll.md#91-stand-und-änderungen) |
 | **Firmware / ETS** | getestet mit `GW-REG1-Dali` `v1dev` (`e6f8d2f`), lokal mit Applikationsversion 0.14 (`ReplacesVersions` bis 0.13). Die Versionsänderung gehört in das Geräteprojekt und ist nicht Teil dieses PR |
 | **Bibliothek** | `OpenKNX/dali` **unverändert** |
 | **Erster PR-Stand** | Fork `v1dev`, Commit `838280e` (Code `v15b` auf Basis `a120578`); die Gegenüberstellung dazu steht [dort](https://github.com/Rangrous86/OFM-Dali/blob/838280eca557df94751789d740f3f65e811e387e/doc/RGBW-Gegenueberstellung.md) |
@@ -37,7 +37,7 @@ Diese Gegenüberstellung zeigt, **was am Code geändert ist**: welche Dateien ne
 | `doc/Applikationsbeschreibung-Dali.md` | geändert | Kopf: Infrarot-Text der Vorlage durch DALI ersetzt; neuer Abschnitt RGBW am Ende |
 
 ```
- doc/Applikationsbeschreibung-Dali.md       | 103 ++++++++---
+ doc/Applikationsbeschreibung-Dali.md       | 104 ++++++++---
  src/Baggages/Help_de/DGW-Gruppe-Farbtyp.md |   9 +
  src/DaliChannel.cpp                        | 482 ++++++++++++++++++++++++++++++++++++++++++++++++-
  src/DaliChannel.h                          |  55 +++++-
@@ -48,7 +48,7 @@ Diese Gegenüberstellung zeigt, **was am Code geändert ist**: welche Dateien ne
  src/DaliModule.single.templ.xml            | 145 ++++++++-------
  src/RgbwHelper.h                           | 150 +++++++++++++++
  test/test_rgbw_helper.cpp                  | 136 ++++++++++++++
- 11 files changed, 1275 insertions(+), 114 deletions(-)
+ 11 files changed, 1276 insertions(+), 114 deletions(-)
 ```
 
 **Grundsatz:** Der Ausgangscode bleibt für die anderen Kanal- und Farbtypen weitgehend unverändert. Die RGBW-Logik hängt sich mit `if (isRgbw())` an die bestehenden Stellen an; der bisherige Weg steht jeweils im `else`. `isRgbw()` ist bei Treppenlicht immer falsch, ein solcher Kanal läuft also ganz über den Ausgangscode. Für **alle** Kanal- bzw. Farbtypen gelten nur die in Abschnitt 2 und 3 mit „alle“ markierten Stellen; sie sind in Abschnitt 7 zusammengefasst und in der PR-Beschreibung genannt.
@@ -290,7 +290,7 @@ Nach dem Review ist der Code auf den aktuellen `v1dev` neu aufgesetzt. Diese Tei
 | Reihenfolge der Blöcke (nur Darstellung) | Einzel-EVG: *Treppenlicht*, *Sperre*, *Farbe*; Gruppe: *Farbe*, *Sperre*, *Treppenlicht* | bei beiden *Farbe*, *Treppenlicht*, *Sperre*; kein Einfluss auf Speicher, Objekte oder Firmware |
 | Text *Verhalten bei Sperre(n)* (nur Darstellung) | Einzel-EVG „Verhalten bei Sperren“, Gruppe „Verhalten bei Sperre“ | bei beiden „Verhalten bei Sperre“ |
 | Tippfehler Gruppe | „Einschalten bei rlativ“ | „Einschalten bei relativ“ |
-| Applikationsbeschreibung | Kopf mit Infrarot-Text der Vorlage | Kopf DALI; neuer Abschnitt RGBW (Treiber einrichten, Parameter, Sperre, Treppenlicht) |
+| Applikationsbeschreibung | Kopf mit Infrarot-Text der Vorlage | Kopf DALI; neuer Abschnitt RGBW (Treiber einrichten, Parameter, Sperre, relatives Dimmen, Treppenlicht) |
 
 `colorType` (*Farbe ansteuern per*) hatte 2 Bit (Werte 0–3, alle vergeben). Für RGBW = 4 braucht er 3 Bit; das Bit dahinter ist belegt, deshalb liegt er jetzt in freien Bits weiter hinten im Parameterblock. Die Blockgröße ändert sich **nicht**. Beim Einzel-EVG nutzt *Helligkeit bei RGBW* eines der frei gewordenen Bits, bei der Gruppe liegt es in Byte 17.
 
@@ -524,11 +524,11 @@ namespace RgbwHelper
 
 ## Anhang B: vollständiges Diff
 
-Erzeugt mit `git diff 493201d rgbw-v2 -- src test doc/Applikationsbeschreibung-Dali.md` (Stand `adc9c31`).
+Erzeugt mit `git diff 493201d rgbw-v2 -- src test doc/Applikationsbeschreibung-Dali.md` (Stand `8dabb0c`).
 
 ```diff
 diff --git a/doc/Applikationsbeschreibung-Dali.md b/doc/Applikationsbeschreibung-Dali.md
-index 5f9374e..a605f9b 100644
+index 5f9374e..d9bfae0 100644
 --- a/doc/Applikationsbeschreibung-Dali.md
 +++ b/doc/Applikationsbeschreibung-Dali.md
 @@ -1,36 +1,14 @@
@@ -571,7 +571,7 @@ index 5f9374e..a605f9b 100644
  # Nach Geräten suchen
  
  
-@@ -56,4 +34,77 @@ Sie sind dann nicht mehr einzeln ansprechbar.
+@@ -56,4 +34,78 @@ Sie sind dann nicht mehr einzeln ansprechbar.
  ### Kurzadressen setzen
  
  Ist diese Option aktiviert, werden alle EVGs ohne eine Kurzadresse, eine freie Kurzadresse zugewiesen.  
@@ -606,6 +606,7 @@ index 5f9374e..a605f9b 100644
 +
 +* *Einschaltwert Tag / Nacht*: Helligkeit beim Einschalten, wenn keine HCL-Helligkeit aktiv ist. 0 = letzter Dimmwert.
 +* *Verhalten bei Sperre / Entsperren*: wie bei den anderen Kanaltypen; bei RGBW wirkt die Sperre nur auf die Helligkeit, die Farbe bleibt im Treiber. Eine Farbe, die kurz vor dem Sperrbefehl eintrifft (noch im Sammelfenster), wird wie bei anderen Kanaltypen noch ausgeführt; mit einem Sperrwert zusammen in einem Fade.
++* *Dimmen relativ*: wie bei den anderen Kanaltypen. Kommt das Dimmen kurz nach einer Farbe (z. B. Taster direkt nach dem Farbwechsel), dimmt die Lampe zunächst in der bisherigen Farbe; die neue Farbe blendet nach dem Loslassen ein, weil der Treiber einen Farbwechsel während des Dimmens abbricht.
 +* *Betriebsart*: Treppenlicht ist mit RGBW nicht zulässig, die ETS zeigt dann einen Fehler.
 +* *HCL aktivieren*: Die HCL-Helligkeit wird bei RGBW verwendet, eine aktivierte Farbtemperatur wird übersprungen.
 +* *Farbe übertragen per*: ohne Bedeutung bei RGBW.
