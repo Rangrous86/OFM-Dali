@@ -287,64 +287,60 @@ Beim ESP32: `device monitor --environment develop_REG1_LAN_TP_DALI --port COMx`.
 
 ## 8. Test
 
-### 8.1 Aufbau
+### 8.1 Aufbau (Hardwaretest nach dem Review, 20.–22.12.2026)
 
 | | |
 |---|---|
-| Hardware | `GW-REG1-Dali`, zwei DT8-RGBW-Treiber (DA4-M) an Kurzadresse 0 (A0) und 1 (A1) |
-| DALI-Gruppen | A0 in Gruppe 0 und 1, A1 in Gruppe 0 und 2 → **G0** = A0 + A1, **G1** = nur A0, **G2** = nur A1 |
-| ETS | A0, A1 als „DT8 – Farbe“, G0–G2 als „Farbig“, alle *Farbe ansteuern per* = RGBW, *Helligkeit bei RGBW* = über Objekt; Tag-Einschaltwert 100 %, Fade-Zeit 1 s |
-| Senden | ETS-Gruppenmonitor (*Wert schreiben*) oder Home Assistant (`knx.send`, KNX-Licht mit `rgbw_color` und `brightness`) |
-| Beobachten | Leuchte, ETS-Gruppenmonitor, serielle Konsole (Log-Level *Debug*) |
-| Für N und H | *Dali-GW → Allgemein*: *Tag/Nacht Objekt* = „0=Tag / 1=Nacht“. *HCL Kurven → Kurve 1*: „Sonnen Auf-/Untergang“, *Helligkeit* aktiv (20–100 %), *Farbtemperatur* aktiv (2700–5000 K, um das Überspringen zu prüfen). A0: Einschaltwert Tag 100 %, Nacht 10 %, *HCL aktivieren* = Ja, Kurve 1, *HCL anwenden* = „Auch wenn eingeschaltet ist“. A1: wie A0, aber ohne HCL. Für H6: A0 mit Sperre, *Bei Entsperren vorherigen Zustand wiederherstellen* = Ja, *Verhalten bei Sperren* = Anschalten (H6a) bzw. Ausschalten (H6b) |
+| Gateways | `GW-REG1-Dali` (RP2040, USB) und REG1-LAN-TP-Dali (ESP32), nacheinander am selben DALI-Bus; beim ESP32 die Konfiguration aus der ETS unverändert übernommen |
+| Treiber | fünf DA4-M: **A0** RGBW (G0), **A1** RGBW (G0 + G3), **A2** RGB (G1 + G3), **A3** Tc (G2, 1500–10000 K), **A4** DT6 (keine Gruppe); Fade-Zeit 1,0 s, Dimmkurve logarithmisch |
+| Gruppen | **G0** RGBW (A0 + A1), **G1** RGB (A2), **G2** TW (A3), **G3** RGBW gemischt (A1 RGBW, A2 RGB) |
+| ETS | Applikation 0.14 (lokal erzeugt), *Helligkeit bei RGBW* = über Objekt; Sperre an A0 und A4: Sperrwert 20 %, beim Entsperren keine Änderung; HCL Kurve 1 „Sonnenstand“ (Standort = Vorgabe des Gateways), G2 mit HCL Kurve 1, *HCL anwenden* = „Nur beim Einschalten“ |
+| Senden | Home Assistant (`knx.send`; Telegramme mit festem Abstand über eine nicht gespeicherte Aktionsfolge) und ETS-Gruppenmonitor |
+| Beobachten | Leuchten, ETS-Gruppenmonitor, Gateway-Log (Log-Level *Debug*; beim ESP32 auch die DALI-Telegramme) |
 
 Gruppenadressen im Testaufbau:
 
-| Objekt | A0 | A1 | G0 | G1 | G2 |
+| Objekt | A0 | A1 | A2 | A3 | A4 |
 |---|---|---|---|---|---|
-| Schalten | 20/0/0 | 20/0/8 | 20/0/15 | 20/0/22 | 20/0/29 |
-| Schalten Status | 20/0/4 | 20/0/12 | 20/0/16 | 20/0/23 | 20/0/30 |
-| Dimmen relativ | 20/0/6 | 20/0/14 | 20/0/17 | 20/0/24 | 20/0/31 |
-| Dimmen absolut | 20/0/1 | 20/0/9 | 20/0/18 | 20/0/25 | 20/0/32 |
-| Dimmen Status | 20/0/5 | 20/0/13 | 20/0/19 | 20/0/26 | 20/0/33 |
-| Farbe RGBW | 20/0/2 | 20/0/10 | 20/0/20 | 20/0/27 | 20/0/34 |
-| Farbe RGBW Status | 20/0/3 | 20/0/11 | 20/0/21 | 20/0/28 | 20/0/35 |
-| Sperren | 20/0/40 | 20/0/41 | 20/0/42 | 20/0/43 | 20/0/44 |
+| Schalten | 20/0/0 | 20/0/8 | – | – | 20/0/38 |
+| Schalten Status | 20/0/4 | 20/0/12 | 20/0/25 | 20/0/35 | 20/0/41 |
+| Dimmen relativ | 20/0/6 | – | – | – | – |
+| Dimmen absolut | 20/0/1 | 20/0/9 | – | – | 20/0/40 |
+| Dimmen Status | 20/0/5 | 20/0/13 | 20/0/26 | 20/0/36 | 20/0/42 |
+| Farbe (Wert) | 20/0/2 | 20/0/10 | – | – | – |
+| Farbe Status | 20/0/3 | 20/0/11 | 20/0/27 (RGB), 20/0/28–30 (R/G/B) | 20/0/37 (Tc) | – |
+| Sperren | 20/0/86 | – | – | – | 20/0/87 |
 
-Broadcast: Schalten 20/0/36, Dimmen absolut 20/0/37, Farbe RGBW 20/0/38, Zurück 20/0/39.
+| Objekt | G0 (RGBW) | G1 (RGB) | G2 (TW) | G3 (RGBW gemischt) |
+|---|---|---|---|---|
+| Schalten / Status | 20/0/43 / 44 | 20/0/50 / 51 | 20/0/66 / 67 | 20/0/73 / 74 |
+| Dimmen relativ | 20/0/45 | 20/0/52 | 20/0/68 | 20/0/75 |
+| Dimmen absolut / Status | 20/0/46 / 47 | 20/0/53 / 54 | 20/0/69 / 70 | 20/0/76 / 77 |
+| Farbe / Status | 20/0/48 / 49 | 20/0/55 / 56 (RGB) | 20/0/71 / 72 (Tc) | 20/0/78 / 79 |
+| Rot / Grün / Blau (je relativ, absolut, Status) | – | 20/0/57–59 / 60–62 / 63–65 | – | – |
 
-Für N und H: Tag/Nacht 20/0/45 (Objekt 23), HCL Kurve 1 Farbtemperatur 20/0/49 und Helligkeit 20/0/50 (zum Beobachten), Uhrzeit/Datum 0/0/4 (Objekt 4, DPT 19.001). Die HCL braucht eine gültige Uhrzeit: Ein Zeitgeber muss sie senden **und** Leseanfragen beantworten, denn das Gateway liest 0/0/4 nach jedem Neustart. Im Test hat das eine Home-Assistant-Automation übernommen. Ohne Uhrzeit meldet das Log jede Minute `Ungueltige Sonnenstandsdaten`.
+Broadcast: Schalten 20/0/81, Dimmen absolut 20/0/82, Farbe RGBW 20/0/83. Tag/Nacht 20/0/84, Szene 20/0/85, HCL Kurve 1 20/0/88 und 20/0/89 (zum Beobachten). Die HCL braucht eine gültige Uhrzeit: Ein Zeitgeber muss sie senden **und** Leseanfragen beantworten, denn das Gateway liest die Uhrzeit nach jedem Neustart. Ohne Uhrzeit meldet das Log jede Minute `Ungueltige Sonnenstandsdaten`.
 
 ### 8.2 Testablauf
 
-Jeder Test: vorher beschreiben, was gesendet wird und was als bestanden gilt; dann senden. Erwartete Logzeilen in `code`.
+Jeder Test: vorher beschreiben, was gesendet wird und was als bestanden gilt; dann senden. Ergebnisse, Logzeilen und die Korrekturen während des Tests stehen im [Testprotokoll, Abschnitt 9](doc/RGBW-Testprotokoll.md#9-überarbeitung-nach-dem-review-rgbw-v2-und-hardwaretest-rp2040esp32).
 
-| # | Senden | Bestanden, wenn |
+| # | Inhalt | Ergebnis |
 |---|---|---|
-| E1 | A0 aus; Rot, 20 ms später 50 % | **eine** Zeile `RGBW: level 229 with temporary colour (one fade)`, Lampe rot ≈ 50 % in einem Fade |
-| E2 | Farbe allein, Lampe an | `RGBW: colour (ACTIVATE)`, Pegel bleibt |
-| E3 | Helligkeit allein, Lampe an | `RGBW: level N`, Farbe bleibt |
-| E4 | Aus, dann Farbe | `colour for a switched-off channel, lamp stays off (ACTIVATE)`, Lampe bleibt dunkel, *Schalten Status* bleibt Aus; danach *Ein*: direkt in der neuen Farbe |
-| E5 | Farbe, sofort *Heller*, Stopp | nach dem Dimmen `RGBW: colour again after relative dimming`, am Ende die neue Farbe; Stopp erst nach dem Maximum: `RGBW: dimming already ended, stop ignored` |
-| E6 | Aus, dann *Heller* | *Schalten Status* Ein sofort (nicht erst beim Stopp) |
-| E7 | Home Assistant: aus, dann Farbe + 50 % | **eine** Zeile `level 229 with temporary colour (one fade)` |
-| GR1 | G0 Ein, G0 Farbe allein, G0 Helligkeit allein | Ein ohne Farbe (noch unbekannt); dann jeweils **eine** Zeile mit Farbe **und** Pegel |
-| GR2 | Farbe an G2, danach Farbe an G0 | A1 folgt zuerst G2, dann wieder G0 |
-| GR3 | A0 einzeln umstellen, danach Helligkeit an G0 | A0 kehrt zur Gruppenfarbe zurück |
-| GR4 | G0 aus, Farbe, Ein | dunkel beim Farbwechsel, beim Einschalten direkt die neue Farbe |
-| BC1 | *Broadcast Schalten* Aus/Ein, *Broadcast Dimmen* 30 % | nur `DAPC` an alle, keine Farbe |
-| BC2 | *Broadcast – Farbe RGBW* Rot | Farbe an `0xFF`, `DAPC` an `0xFE`, **kein** Status |
-| BC3 | Blinken (Rot / alles 0), dann *Zurück* | während des Blinkens kein Status; danach alle im Zustand von vorher, ohne Mischfarbe |
-| BC4 | *Broadcast – Farbe RGBW*, *Broadcast Schalten* Aus, *Zurück* | Lampen bleiben aus (*Schalten* ist endgültig) |
-| SP1 | Sperre mit *Ausschalten*/*Anschalten*, wiederherstellen = Nein | aus beim Sperren, *Ein* während der Sperre wird ignoriert (`is locked`), Einschaltwert beim Entsperren |
-| SP2 | Sperre mit *Fester Wert* 50 %, wiederherstellen = Ja; während der Sperre Farbe + Helligkeit | 50 % beim Sperren; während der Sperre nur `locked, stored for the unlock`; beim Entsperren **ein** Befehl mit dem gespeicherten Zustand |
-| SP3 | Gruppensperre mit eigenen Werten | die Gruppe nutzt ihre eigenen Parameter |
-| AU1 | Power On / Failure „Inaktiv“; Versorgung bzw. DALI-Bus des Treibers kurz trennen | Lampe kommt mit letztem Pegel und letzter Farbe zurück bzw. bleibt unverändert |
-| R1 | Gateway neu starten (`restart`) bei brennender Lampe, danach Farbe | Lampe unverändert; Ein/Aus und Pegel gemeldet; erste Farbe mit `ACTIVATE`, Pegel bleibt |
-| N1 | *Tag/Nacht* auf Nacht, dann *Ein* | `Turning on night value`, Lampe mit Nachtwert und gespeicherter Farbe in einem Fade. N2 entsprechend mit Tag |
-| H1–H6 | HCL (Helligkeit und Farbtemperatur aktiv, Auto): *Ein*, Nachführung bei brennender Lampe, Farbe (→ Manu), *Aus* (→ Auto); Sperre (H6) | HCL-Pegel statt Tagwert; Nachführung als `RGBW: level N`; Farbtemperatur nur `RGBW: colour temperature skipped`; H6 (Sperre mit „wiederherstellen“): Lampe bleibt während der Sperre aus, beim Entsperren der aktuelle HCL-Pegel (Ablauf im Testprotokoll) |
+| RP1 | Start: Warnung bei gemischter Gruppe | eine Warnung bei A2 **bestanden** |
+| RP2 | RGBW-Grundfunktion A0: Ein, Rot, 30 %, Weiß, Aus | **bestanden** |
+| RP3 | Relatives Dimmen A0 bis Aus und wieder hoch | **bestanden** |
+| RP4 | ETS: Treppenlicht + RGBW, Kontexthilfe | **bestanden** |
+| RP5, RP5b | Sperre A0 (RGBW) und A4 (DT6); Farbe direkt vor dem Sperren | **bestanden** (RP5b nach zwei Korrekturen) |
+| RP6 | G0: Gruppenfarbe an die Mitglieder | **bestanden** |
+| RP7 | G3 gemischt | **bestanden** |
+| RP8 | G1 (RGB) mit *Rot absolut* | **bestanden** (nach Korrektur des Status) |
+| RP9 | G2 (TW) | **bestanden** |
+| RP10 | G2 mit HCL | **bestanden** |
+| ES1–ES5 | Kurztest am ESP32 (wie RP2, RP5b, RP6, RP8, RP10) | **bestanden** |
+| ES6a–e | Farbe direkt vor relativem Dimmen (Einzel-EVG und Gruppe, *Heller*/*Dunkler*, Gegentest) | **bestanden** (nach Wiederherstellung von B25) |
 
-**Ergebnis 21.11.2026 (`v14b`):** alle Tests bis R1 bestanden, auch der Schlusstest mit der Firmware ohne Diagnose. **22.11.2026 (`v15`/`v15b`):** N1, N2, H1–H5, H6a, H6b bestanden. **23.11.2026 (PR-Stand):** Kurztest KT1–KT4 bestanden. **27.11.2026 (ETS angeglichen):** Test O1 bestanden. Logs und Einzelheiten: [Testprotokoll](doc/RGBW-Testprotokoll.md).
+Die Tests zum ersten PR-Stand (November 2026: Einzel-EVG, Gruppen, Broadcast, Sperre, Ausfall des Treibers, Neustart, Tag/Nacht, HCL) stehen in den Abschnitten 1–8 des Testprotokolls.
 
 **Host-Test ohne Hardware:**
 
