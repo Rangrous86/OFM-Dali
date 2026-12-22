@@ -4,7 +4,7 @@
 
 - **Stand dieser Fassung:** am 22.12.2026 gegen `OpenKNX/OFM-Dali` `v1dev`, Commit `493201d`, und den PR-Stand `rgbw-v2` geprüft. Inzwischen in `v1dev` behobene Punkte stehen kurz in Abschnitt 2, im RGBW-PR behobene in Abschnitt 3. Die erste Fassung (Basis `a120578`) steht im Fork-Stand [`838280e`](https://github.com/Rangrous86/OFM-Dali/blob/838280eca557df94751789d740f3f65e811e387e/doc/RGBW-Befunde-Ausgangscode.md).
 - Gefunden durch Code-Durchsicht (ab 18.11.2026), Hardware-Tests mit zwei DA4-M (RGBW) am `GW-REG1-Dali` (19.–23.11.2026) und den Hardwaretest nach dem Review (20.–22.12.2026, RP2040- und ESP32-Gateway, DA4-M als RGBW, RGB, Tc und DT6; [Testprotokoll, Abschnitt 9](RGBW-Testprotokoll.md#9-überarbeitung-nach-dem-review-rgbw-v2-und-hardwaretest-rp2040esp32)). Befunde zu anderen Treibertypen ohne Test sind aus dem Code abgeleitet.
-- Die Nummern G1–G25 und F1–F4 sind dieselben wie im [Testprotokoll](RGBW-Testprotokoll.md); G26–G35 stammen aus dem Hardwaretest und der Code-Durchsicht nach dem Review. Begriffe und Kürzel: [README, Abschnitt 12](../README.md#12-begriffe-und-kürzel).
+- Die Nummern G1–G25 und F1–F4 sind dieselben wie im [Testprotokoll](RGBW-Testprotokoll.md); G26–G36 stammen aus dem Hardwaretest und der Code-Durchsicht nach dem Review. Begriffe und Kürzel: [README, Abschnitt 12](../README.md#12-begriffe-und-kürzel).
 - Orte sind als Funktionsnamen angegeben; Zeilenangaben in älteren Texten beziehen sich auf `a120578`.
 
 ## Übersicht
@@ -14,7 +14,7 @@
 | Bibliothek `OpenKNX/dali` | G1, G2 |
 | In `v1dev` inzwischen behoben | G3 (Pegel/Schalten), G4, G5, G7, G10, G14 (Umrechnung), G21 |
 | Im RGBW-PR behoben (alle Kanaltypen) | G3 (Farbe, nur gleicher Farbtyp), G28, G30, G35 |
-| Fehler im Ausgangscode, offen | G6, G8, G9, G11, G12, G13, G16, G22, G23, G24, G25, G26, G29 |
+| Fehler im Ausgangscode, offen | G6, G8, G9, G11, G12, G13, G16, G22, G23, G24, G25, G26, G29, G36 |
 | Nur Log, Warnungen, Hinweise | G15, G17, G18, G19, G27, G31, G32, G33, G34 |
 | Ideen und Vorschläge | G20, F1, F2, F3, F4 |
 | Mögliche Verbesserungen an der RGBW-Erweiterung | Abschnitt 7 (ohne Nummer) |
@@ -40,6 +40,7 @@ Kurzliste der offenen Punkte:
 | G25 | Szenen beachten keine Sperre | alle, nur mit Szenen |
 | G26 | Geräteinfo: MASK als 102,8 %, Fehlerzeile bei DT8, Schleife blockiert | alle, beim Auslesen der Geräteinfo |
 | G29 | Relatives Farbdimmen: Status-Objekte werden überschrieben, falscher DPT | Farbtypen RGB/HSV |
+| G36 | Relatives Dimmen direkt nach einer Farbe bricht den Farbwechsel ab (abgeleitet) | Farbtypen außer RGBW |
 
 ## 1. Bibliothek `OpenKNX/dali`
 
@@ -238,6 +239,15 @@ Diese Punkte sind im PR-Stand `rgbw-v2` korrigiert und in der PR-Beschreibung ge
 - **Betrifft:** Farbtypen RGB/HSV mit relativen Farbobjekten (zusammen mit G9).
 - **Stand:** offen (Codeprüfung 19.12., im Nachbau bestätigt; Issue-Text vorbereitet).
 - **Vorschlag:** je Objekt einen eigenen Verweis bzw. `sendKoStateOnChange` wie in `handleColorRGB` verwenden, Einzelwerte mit `Dpt(5, 4)`.
+
+### G36 – Relatives Dimmen direkt nach einer Farbe bricht den Farbwechsel ab
+
+- **Wo:** `sendColorAsRGB`, `setTemperature`, `sendColorAsXY` (Farbe mit `ACTIVATE`), danach `loopDimming`.
+- **Was passiert:** `UP`/`DOWN` brechen einen laufenden Farb-Fade im Treiber ab (Testprotokoll B25). Nach dem Dimmen wird nur der Pegel abgefragt, die Farbe nicht noch einmal gesendet.
+- **Folge:** Kommt *Heller*/*Dunkler* kurz nach einer Farbe, kann die Lampe in der alten Farbe bleiben, während der Status die neue meldet.
+- **Betrifft:** RGB, HSV, TW und xyY. Nachgewiesen nur bei RGBW (ES6a–c), dort im PR gelöst; bei den anderen Farbtypen aus dem Code abgeleitet, **nicht getestet**.
+- **Vorschlag:** nach dem relativen Dimmen die gespeicherte Farbe wie bei RGBW einmal nachsenden (eigener PR), oder das Verhalten für alle Farbtypen einheitlich als Einschränkung beschreiben.
+- **Stand:** offen, im PR zur Abstimmung gestellt (22.12.).
 
 ## 5. Nur Log, Warnungen, Hinweise
 

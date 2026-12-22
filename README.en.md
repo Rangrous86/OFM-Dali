@@ -435,7 +435,7 @@ All in German:
 |---|---|---|
 | B1–B30 | findings about the DA4-M driver | [test log](doc/RGBW-Testprotokoll.md), section 2 |
 | C1–C5 | possible code changes after the first test round (decided 20 Nov) | test log, section 4 |
-| G1–G35 | findings in the original code and in the DALI library | [findings](doc/RGBW-Befunde-Ausgangscode.md) |
+| G1–G36 | findings in the original code and in the DALI library | [findings](doc/RGBW-Befunde-Ausgangscode.md) |
 | F1–F4 | proposals for the original code | findings, section 6 |
 | S1–S4 | lock errors in the original code (part of G4) | findings, G4 (fixed in `v1dev`; description in the first version, fork state `838280e`) |
 | Plan Punkt 1–12 (plan item) | rework after the first test round (`v14`) | test log, section 4 |

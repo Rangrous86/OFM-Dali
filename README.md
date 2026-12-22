@@ -433,7 +433,7 @@ Wichtige Logzeilen: `Got RGBW: R G B W (valid X)`, `Send RGBW: R G B W` (mit dem
 |---|---|---|
 | B1–B30 | Befunde zum Treiber DA4-M | [Testprotokoll](doc/RGBW-Testprotokoll.md), Abschnitt 2 |
 | C1–C5 | mögliche Code-Änderungen nach der ersten Testrunde (entschieden 20.11.) | Testprotokoll, Abschnitt 4 |
-| G1–G35 | Befunde im Ausgangscode und in der DALI-Bibliothek | [Befunde](doc/RGBW-Befunde-Ausgangscode.md) |
+| G1–G36 | Befunde im Ausgangscode und in der DALI-Bibliothek | [Befunde](doc/RGBW-Befunde-Ausgangscode.md) |
 | F1–F4 | Vorschläge zum Ausgangscode | Befunde, Abschnitt 6 |
 | S1–S4 | Fehler der Sperre im Ausgangscode (Teil von G4) | Befunde, G4 (in `v1dev` behoben; Beschreibung in der ersten Fassung, Fork-Stand `838280e`) |
 | Plan Punkt 1–12 | Umbau nach der ersten Testrunde (`v14`) | Testprotokoll, Abschnitt 4 |
