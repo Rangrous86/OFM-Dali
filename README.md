@@ -6,7 +6,7 @@ Dieser Fork erweitert das OpenKNX-DALI-Gateway (`OFM-Dali`, Gerät `GW-REG1-Dali
 
 | | |
 |---|---|
-| **Stand** | `rgbw-v2`: PR-Stand nach dem Review vom 22.12.2026, Commit `8dabb0c` (Code `adc9c31`), Branch `rgbw-v2` dieses Forks |
+| **Stand** | `rgbw-v2`: PR-Stand nach dem Review vom 22.12.2026, Commit `06796c1` (Code `f87a4f7`), Branch `rgbw-v2` dieses Forks |
 | **Basis** | `OpenKNX/OFM-Dali`, Branch `v1dev`, Commit `493201d` |
 | **ETS-Applikation** | Die Versionsnummer legt das Geräteprojekt `GW-REG1-Dali` fest; sie ist nicht Teil dieses PR. Getestet mit einer lokal erzeugten 0.14 (`ReplacesVersions` bis 0.13). Das offizielle Release ist 0.12; ein Gerät mit 0.12 lässt sich direkt aktualisieren. |
 | **Getestet** | 20.–22.12.2026 am RP2040-Gateway (`GW-REG1-Dali`, Tests RP1–RP10) und am ESP32-Gateway (REG1-LAN-TP-Dali, Tests ES1–ES5) mit fünf DA4-M als RGBW, RGB, Tc und DT6: Einzel-EVG, Gruppen (auch gemischt), Sperre, Gruppenfarbe an die Mitglieder, HCL. Alle bestanden ([Testprotokoll, Abschnitt 9](doc/RGBW-Testprotokoll.md#9-überarbeitung-nach-dem-review-rgbw-v2-und-hardwaretest-rp2040esp32)). Die Tests zum ersten PR-Stand vom November stehen in den Abschnitten 1–8 des Testprotokolls. |

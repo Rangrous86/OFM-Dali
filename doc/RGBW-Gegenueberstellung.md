@@ -5,7 +5,7 @@ Diese Gegenüberstellung zeigt, **was am Code geändert ist**: welche Dateien ne
 | | |
 |---|---|
 | **Vergleichsbasis** | `OpenKNX/OFM-Dali`, Branch `v1dev`, Commit `493201d` |
-| **Neuer Stand** | Fork `Rangrous86/OFM-Dali`, Branch `rgbw-v2`, Commit `8dabb0c`: Code-Stand `adc9c31`, dazu `0a0b37a` und `8dabb0c` (nur Applikationsbeschreibung). Commits siehe [Testprotokoll, Abschnitt 9.1](RGBW-Testprotokoll.md#91-stand-und-änderungen) |
+| **Neuer Stand** | Fork `Rangrous86/OFM-Dali`, Branch `rgbw-v2`, Commit `06796c1`: Code-Stand `f87a4f7`, dazu `3987817` und `06796c1` (nur Applikationsbeschreibung). Commits siehe [Testprotokoll, Abschnitt 9.1](RGBW-Testprotokoll.md#91-stand-und-änderungen) |
 | **Firmware / ETS** | getestet mit `GW-REG1-Dali` `v1dev` (`e6f8d2f`), lokal mit Applikationsversion 0.14 (`ReplacesVersions` bis 0.13). Die Versionsänderung gehört in das Geräteprojekt und ist nicht Teil dieses PR |
 | **Bibliothek** | `OpenKNX/dali` **unverändert** |
 | **Erster PR-Stand** | Fork `v1dev`, Commit `838280e` (Code `v15b` auf Basis `a120578`); die Gegenüberstellung dazu steht [dort](https://github.com/Rangrous86/OFM-Dali/blob/838280eca557df94751789d740f3f65e811e387e/doc/RGBW-Gegenueberstellung.md) |
@@ -266,7 +266,7 @@ Nach dem Review ist der Code auf den aktuellen `v1dev` neu aufgesetzt. Diese Tei
 |---|---|
 | Eigener RGBW-Zweig in der Sperre (`rgbwLock`, `rgbwUnlock`, `rgbwLockArc`, `rgbwRestoreOnUnlock`), Parameter *Bei Entsperren vorherigen Zustand wiederherstellen*, Speichern während der Sperre | entfernt; RGBW nutzt die gemeinsame Sperre aus `v1dev`. Nachführen beim Entsperren für alle Typen folgt nach Absprache als eigener PR |
 | *Broadcast – Zurück* (Modul-Objekt 7, `koHandleBroadcastBack`, `rgbwRestore`, `rgbwSendState`, `rgbwColourKnown`, `isInRgbwGroup`) | entfernt (Vorschlag für alle Typen: Befunde F1) |
-| RGBW-Zweig im relativen Dimmen (`loopDimming` am Minimum, `loopStopQuery`, `_stopQueryAt`, Pegelabfrage nach dem Stopp für alle) | entfernt; das neue relative Dimmen aus `v1dev` gilt (Abfrage je Schritt und am Ende, Aus am Minimum). Das Nachsenden der Farbe (B25) ist als Ergänzung an die Endabfrage aus `v1dev` gehängt (`adc9c31`); es war beim Umstellen zunächst mit entfallen (Testprotokoll ES6) |
+| RGBW-Zweig im relativen Dimmen (`loopDimming` am Minimum, `loopStopQuery`, `_stopQueryAt`, Pegelabfrage nach dem Stopp für alle) | entfernt; das neue relative Dimmen aus `v1dev` gilt (Abfrage je Schritt und am Ende, Aus am Minimum). Das Nachsenden der Farbe (B25) ist als Ergänzung an die Endabfrage aus `v1dev` gehängt (`f87a4f7`); es war beim Umstellen zunächst mit entfallen (Testprotokoll ES6) |
 | `currentState = arc > 0` in `koHandleDimmAbs` (für alle) | entfernt; `v1dev` führt den Merker in `setDimmState` (`syncCurrentState`) |
 | RGBW-Behandlung in `setGroupState`, `setSwitchState` nur bei Änderung | entfernt; `v1dev` gibt Schalten und Pegel an die Mitglieder (`setGroupState`/`applyLevel`), RGBW verwirft dort nur das offene Fenster |
 | HCL während der Sperre (`v15b`, G24) | entfällt mit dem eigenen Sperrzweig; offen für alle Typen (Befunde G24) |
@@ -524,7 +524,7 @@ namespace RgbwHelper
 
 ## Anhang B: vollständiges Diff
 
-Erzeugt mit `git diff 493201d rgbw-v2 -- src test doc/Applikationsbeschreibung-Dali.md` (Stand `8dabb0c`).
+Erzeugt mit `git diff 493201d rgbw-v2 -- src test doc/Applikationsbeschreibung-Dali.md` (Stand `06796c1`).
 
 ```diff
 diff --git a/doc/Applikationsbeschreibung-Dali.md b/doc/Applikationsbeschreibung-Dali.md

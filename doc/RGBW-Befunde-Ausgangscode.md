@@ -91,12 +91,12 @@ Diese Punkte sind im PR-Stand `rgbw-v2` korrigiert und in der PR-Beschreibung ge
 - **Wo:** `DaliChannel::koHandleColorAbs`.
 - **Was war:** Die Funktion sendet die Farbe an den Treiber, setzt aber weder *RGB Farbe Status* noch den Einzelstatus (*Rot/Grün/Blau Status*); bei Einzel-EVGs und Gruppen. *RGB Farbe* (`handleColorRGB`/`handleColorHSV`) setzt beide.
 - **Folge:** Nach einer Änderung über *Rot/Grün/Blau absolut* zeigt eine Visualisierung die alte Farbe; bei Gruppen bekamen auch die Mitglieder keinen neuen Status. Gefunden im Hardwaretest RP8 (21.12.).
-- **Im PR:** Status wie bei *RGB Farbe* gesetzt (`2f0afd5`), getestet RP8, ES4.
+- **Im PR:** Status wie bei *RGB Farbe* gesetzt (`c533108`), getestet RP8, ES4.
 
 ### G30 – ETS: Tippfehler „Einschalten bei rlativ“
 
 - **Wo:** `src/DaliModule.group.templ.xml`, Parameter *Einschalten bei relativ* der Gruppe.
-- **Im PR:** korrigiert (`70427ee`). Wird in der ETS erst mit einer neu erzeugten Applikation sichtbar.
+- **Im PR:** korrigiert (`cc48c50`). Wird in der ETS erst mit einer neu erzeugten Applikation sichtbar.
 
 ## 4. Fehler im Ausgangscode, offen
 
