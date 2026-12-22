@@ -178,33 +178,25 @@ Without `brightness_address` Home Assistant only sends the color object; then se
 | Color only, lamp on | single gear: color, the level stays. Group: color + group level | color |
 | Brightness only, lamp on | single gear: level, the color stays. Group: group color + level | dim % |
 | Color + brightness within 80 ms | one command, one fade | both |
-| *Dimmen relativ* | as before (`UP`/`DOWN`); afterwards the color once more and a level query. *Brighter* from "off" starts at the minimum | switch on immediately, dim % at the end |
-| Scene | unchanged: the driver recalls its stored scene | not updated |
-| HCL (active, auto mode) | *on*: HCL level with the stored color in one fade. Tracking with the lamp on (*HCL anwenden* = "also when switched on") like *Dimmen absolut*. Color temperature skipped. Nothing to the lamp during a lock; with "restore" the stored level follows the curve | dim %, like *Dimmen absolut* |
-| Staircase light | no RGBW handling, as in the original code: level only, the color comes from the driver | as in the original code |
-| Lock | level only: *Anschalten* (switch on) = switch-on value (HCL before day/night), *Ausschalten* (switch off) = off, *Fester Wert* (fixed value) as a percentage; groups use their own parameters | follows |
-| During the lock | *switch*, *dim*, *color* are discarded; with "restore" = yes they are stored | – |
-| Unlock | *behaviour on unlock*; with "restore" = yes the stored state as one command | follows |
-| Broadcast *switch* | level only to all (100 % or off), each RGBW luminaire in the color stored in its driver | switch status of all channels and groups |
+| Color to a group | as above; the members with the same color type take over the color | color status of the group and of these members |
+| *Dimmen relativ* | as in `v1dev` (`UP`/`DOWN`, level query at every step and at the end; *brighter* from "off" starts at the minimum, *darker* down to the minimum switches off). A pending collection window is sent first; before the query at the end the stored color once more with `ACTIVATE` (B25) | switch on immediately, dim % at the end |
+| Scene | unchanged: the driver recalls its stored scene; a pending collection window is dropped | not updated |
+| HCL (active, auto mode) | *on*: HCL level with the stored color in one fade. Tracking with the lamp on (*HCL anwenden* = "also when switched on") like *Dimmen absolut*. Color temperature skipped. HCL does not respect the lock (finding G24, all channel types) | dim %, like *Dimmen absolut* |
+| Staircase light | not allowed with RGBW (error in the ETS); such a channel runs as in the original code without RGBW handling | as in the original code |
+| Lock | common lock as for all channel types, level only: *switch on* = day/night switch-on value (0 = last value), *switch off* = off, *fixed value* in percent; groups use their own parameters. A pending collection window is executed first, a color from it goes with the lock level in one fade | follows |
+| During the lock | *Schalten*, *Dimmen*, *Farbe* are discarded (`is locked`) | – |
+| Unlock | *Verhalten bei Entsperren* | follows |
+| Broadcast *switch* | level only to all (100 % or off), each RGBW luminaire in the color stored in its driver; pending collection windows are dropped | switch status of all channels and groups |
 | *Broadcast – Farbe RGBW* | color to all RGBW drivers, level (largest channel) to **all** drivers; all 0 = off | no status |
-| *Broadcast – Zurück* | stored state per RGBW group and RGBW channel without a group | – |
 
 **Which level applies?**
-1. **Level sent:** *Dimmen absolut*, *Dimmen relativ*, after a restart the level read from the driver, in auto mode also the HCL tracking. It is the last level and applies to *Broadcast – Zurück*, unlocking with "restore" and *Dimmen absolut* during the lock. A level sent by hand switches HCL to *manual* only if *Helligkeit geändert wird* (brightness changed) is ticked (**not** ticked by default); a color switches to *manual* by default (*Farbe/Temperatur geändert wird*). After the next *off* HCL runs automatically again.
-2. **HCL brightness**, if HCL is active and in auto mode: applies at switch-on (*on*), to *switch on* when locking/unlocking and, if no last level is known, to *Zurück* and unlocking.
-3. **Switch-on value day/night**, if no HCL brightness is active. If it is **0**, the last dim value is used.
+1. **Level sent:** *Dimmen absolut*, *Dimmen relativ*, after a restart the level read from the driver, in auto mode also the HCL tracking. It is the last level; a group color to a lit group goes out with it. A level sent by hand only switches HCL to *Manu* if *Helligkeit geändert wird* (brightness changed) is ticked (**not** by default); a color switches to *Manu* by default (*Farbe/Temperatur geändert wird*). After the next *off* HCL runs automatically again.
+2. **HCL brightness**, if HCL is active and in auto mode: applies at switch-on (*on*) and, if no last level is known, for a group color to a lit group.
+3. **Switch-on value day/night**, if no HCL brightness is active. If it is **0**, the last dimming value is used.
 
-So *on* always takes the switch-on value (HCL, otherwise day/night), as for all other channel types. The last dim value at switch-on is only available with switch-on value 0. *Min/Max* are limits and apply to all values.
+So *on* always takes the switch-on value (HCL, otherwise day/night), as for all other channel types. The last dimming value at switch-on only comes with switch-on value 0. *Switch on* at lock and unlock takes, as for all channel types, only the day/night switch-on value, without HCL. *Min/Max* are limits and apply to all values.
 
-**Flashing light with return:** e.g. *Broadcast – Farbe RGBW* alternating red 100 % and "all 0", finally *Broadcast – Zurück*. Every RGBW group returns to its previous state.
-
-***Broadcast – Zurück* in detail:**
-1. **Who:** every configured RGBW group and every RGBW channel that is in **no** RGBW group. A channel in an RGBW group gets the state of its group, not its own. Locked channels and groups and staircase light are skipped.
-2. **What:** **one** command per group or channel with the stored state. For "on": stored color and stored level in one fade. For "off": stored color and `DAPC 0`, the color is set unseen.
-3. **Order:** first all whose color the gateway does not know yet (after a restart without a color telegram), level only. Then all with a known color, with color and level. This way a level without color does not abort a color fade that has just started in a driver that is also in another group. Within these two passes the order is G0 → G15, then the channels.
-4. **Overlapping groups:** the last command wins, i.e. the highest group number within the pass. If you need a different priority, assign the group numbers accordingly.
-5. **Duration:** about 0.3 s per group or channel.
-6. **Useful** after *Broadcast – Farbe RGBW*. After *broadcast switch* or *dim*, *Zurück* brings the state set by these commands, not the one before.
+**Flashing light:** e.g. *Broadcast – Farbe RGBW* alternating red 100 % and "all 0". A return to the previous state no longer exists (*Broadcast – Zurück* was removed after the review); afterwards switch each group or luminaire again or recall a scene. Proposal for all channel types: finding F1.
 
 ## 6. Limitations and notes
 

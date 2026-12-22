@@ -178,33 +178,25 @@ Ohne `brightness_address` schickt Home Assistant nur das Farbobjekt; dafür *Hel
 | Farbe allein, Lampe an | Einzel-EVG: Farbe, der Pegel bleibt. Gruppe: Farbe + Gruppenpegel | Farbe |
 | Helligkeit allein, Lampe an | Einzel-EVG: Pegel, die Farbe bleibt. Gruppe: Gruppenfarbe + Pegel | Dimmen % |
 | Farbe + Helligkeit innerhalb von 80 ms | ein Befehl, ein Fade | beide |
-| *Dimmen relativ* | wie bisher (`UP`/`DOWN`); danach die Farbe noch einmal und Pegelabfrage. *Heller* aus „aus“ startet beim Minimum | Schalten Ein sofort, Dimmen % am Ende |
-| Szene | unverändert: der Treiber fährt seine gespeicherte Szene an | nicht nachgeführt |
-| HCL (aktiv, Modus Auto) | *Ein*: HCL-Pegel mit der gespeicherten Farbe in einem Fade. Nachführung bei brennender Lampe (*HCL anwenden* = „Auch wenn eingeschaltet ist“) wie *Dimmen absolut*. Farbtemperatur übersprungen. Während einer Sperre nichts an die Lampe; mit „wiederherstellen“ folgt der gespeicherte Pegel der Kurve | Dimmen %, wie *Dimmen absolut* |
-| Treppenhauslicht | ohne RGBW-Behandlung, wie im Ausgangscode: nur der Pegel, die Farbe kommt aus dem Treiber | wie im Ausgangscode |
-| Sperren | nur Pegel: *Anschalten* = Einschaltwert (HCL vor Tag/Nacht), *Ausschalten* = aus, *Fester Wert* in Prozent; Gruppen nutzen ihre eigenen Parameter | folgt |
-| Während der Sperre | *Schalten*, *Dimmen*, *Farbe* werden verworfen, mit „wiederherstellen“ = Ja gespeichert | – |
-| Entsperren | *Verhalten bei Entsperren*; mit „wiederherstellen“ = Ja der gespeicherte Zustand als ein Befehl | folgt |
-| Broadcast *Schalten* | nur Pegel an alle (100 % bzw. aus), jede RGBW-Leuchte in der Farbe aus ihrem Treiber | Schalten aller Kanäle und Gruppen |
+| Farbe an eine Gruppe | wie oben; die Mitglieder mit demselben Farbtyp übernehmen die Farbe | Farbstatus der Gruppe und dieser Mitglieder |
+| *Dimmen relativ* | wie in `v1dev` (`UP`/`DOWN`, Pegelabfrage je Schritt und am Ende; *Heller* aus „aus“ startet beim Minimum, *Dunkler* bis zum Minimum schaltet aus). Ein offenes Sammelfenster geht vorher raus; vor der Abfrage am Ende die gespeicherte Farbe noch einmal mit `ACTIVATE` (B25) | Schalten Ein sofort, Dimmen % am Ende |
+| Szene | unverändert: der Treiber fährt seine gespeicherte Szene an; ein offenes Sammelfenster wird verworfen | nicht nachgeführt |
+| HCL (aktiv, Modus Auto) | *Ein*: HCL-Pegel mit der gespeicherten Farbe in einem Fade. Nachführung bei brennender Lampe (*HCL anwenden* = „Auch wenn eingeschaltet ist“) wie *Dimmen absolut*. Farbtemperatur übersprungen. HCL beachtet die Sperre nicht (Befund G24, alle Kanaltypen) | Dimmen %, wie *Dimmen absolut* |
+| Treppenhauslicht | mit RGBW nicht zulässig (Fehler in der ETS); ein solcher Kanal läuft wie im Ausgangscode ohne RGBW-Behandlung | wie im Ausgangscode |
+| Sperren | gemeinsame Sperre wie bei allen Kanaltypen, nur Pegel: *Anschalten* = Einschaltwert Tag/Nacht (0 = letzter Wert), *Ausschalten* = aus, *Fester Wert* in Prozent; Gruppen nutzen ihre eigenen Parameter. Ein offenes Sammelfenster wird vorher ausgeführt, eine Farbe daraus geht mit dem Sperrpegel in einem Fade | folgt |
+| Während der Sperre | *Schalten*, *Dimmen*, *Farbe* werden verworfen (`is locked`) | – |
+| Entsperren | *Verhalten bei Entsperren* | folgt |
+| Broadcast *Schalten* | nur Pegel an alle (100 % bzw. aus), jede RGBW-Leuchte in der Farbe aus ihrem Treiber; offene Sammelfenster werden verworfen | Schalten aller Kanäle und Gruppen |
 | *Broadcast – Farbe RGBW* | Farbe an alle RGBW-Treiber, Pegel (größter Kanal) an **alle** Treiber; alle 0 = aus | kein Status |
-| *Broadcast – Zurück* | gespeicherter Zustand je RGBW-Gruppe und RGBW-Kanal ohne Gruppe | – |
 
 **Welcher Pegel gilt?**
-1. **Zugeschickter Pegel:** *Dimmen absolut*, *Dimmen relativ*, nach einem Neustart der aus dem Treiber gelesene Pegel, im Modus Auto auch die HCL-Nachführung. Er ist der letzte Pegel und gilt für *Broadcast – Zurück*, Entsperren mit „wiederherstellen“ und *Dimmen absolut* während der Sperre. Ein von Hand gesendeter Pegel schaltet die HCL nur auf *Manu*, wenn *Helligkeit geändert wird* angehakt ist (ab Werk **nicht**); eine Farbe schaltet ab Werk auf *Manu* (*Farbe/Temperatur geändert wird*). Nach dem nächsten *Aus* läuft die HCL wieder automatisch.
-2. **HCL-Helligkeit**, wenn HCL aktiv ist und im Modus Auto steht: gilt beim Einschalten (*Ein*), für *Anschalten* beim Sperren/Entsperren und, wenn kein letzter Pegel bekannt ist, für *Zurück* und Entsperren.
+1. **Zugeschickter Pegel:** *Dimmen absolut*, *Dimmen relativ*, nach einem Neustart der aus dem Treiber gelesene Pegel, im Modus Auto auch die HCL-Nachführung. Er ist der letzte Pegel; eine Gruppenfarbe bei brennender Gruppe geht mit ihm raus. Ein von Hand gesendeter Pegel schaltet die HCL nur auf *Manu*, wenn *Helligkeit geändert wird* angehakt ist (ab Werk **nicht**); eine Farbe schaltet ab Werk auf *Manu* (*Farbe/Temperatur geändert wird*). Nach dem nächsten *Aus* läuft die HCL wieder automatisch.
+2. **HCL-Helligkeit**, wenn HCL aktiv ist und im Modus Auto steht: gilt beim Einschalten (*Ein*) und, wenn kein letzter Pegel bekannt ist, für eine Gruppenfarbe bei brennender Gruppe.
 3. **Einschaltwert Tag/Nacht**, wenn keine HCL-Helligkeit aktiv ist. Steht er auf **0**, kommt der letzte Dimmwert.
 
-*Ein* nimmt also immer den Einschaltwert (HCL, sonst Tag/Nacht), wie bei allen anderen Kanaltypen. Den letzten Dimmwert beim Einschalten gibt es nur mit Einschaltwert 0. *Min/Max* sind Grenzen und gelten für alle Werte.
+*Ein* nimmt also immer den Einschaltwert (HCL, sonst Tag/Nacht), wie bei allen anderen Kanaltypen. Den letzten Dimmwert beim Einschalten gibt es nur mit Einschaltwert 0. *Anschalten* beim Sperren und Entsperren nimmt wie bei allen Kanaltypen nur den Einschaltwert Tag/Nacht, ohne HCL. *Min/Max* sind Grenzen und gelten für alle Werte.
 
-**Blinklicht mit Rückkehr:** z. B. *Broadcast – Farbe RGBW* im Wechsel Rot 100 % und „alles 0“, am Ende *Broadcast – Zurück*. Jede RGBW-Gruppe kehrt in ihren Zustand von vorher zurück.
-
-***Broadcast – Zurück* im Einzelnen:**
-1. **Wer:** jede konfigurierte RGBW-Gruppe und jeder RGBW-Kanal, der in **keiner** RGBW-Gruppe liegt. Ein Kanal in einer RGBW-Gruppe bekommt den Zustand seiner Gruppe, nicht seinen eigenen. Übersprungen werden gesperrte Kanäle und Gruppen sowie Treppenhauslicht.
-2. **Was:** je Gruppe bzw. Kanal **ein** Befehl mit dem gespeicherten Zustand. Bei „an“ sind das gespeicherte Farbe und gespeicherter Pegel in einem Fade. Bei „aus“ sind es die gespeicherte Farbe und `DAPC 0`, die Farbe geht dabei unsichtbar mit.
-3. **Reihenfolge:** zuerst alle, deren Farbe das Gateway noch nicht kennt (nach einem Neustart ohne Farbtelegramm), nur mit dem Pegel. Danach alle mit bekannter Farbe, mit Farbe und Pegel. So bricht ein Pegel ohne Farbe keinen gerade gestarteten Farb-Fade eines Treibers ab, der auch in einer anderen Gruppe liegt. Innerhalb dieser zwei Durchgänge gilt die Reihenfolge G0 → G15, danach die Kanäle.
-4. **Überlappende Gruppen:** Der zuletzt gesendete Befehl gilt, also die höchste Gruppennummer innerhalb des Durchgangs. Wer eine andere Rangfolge braucht, vergibt die Gruppennummern entsprechend.
-5. **Dauer:** etwa 0,3 s je Gruppe bzw. Kanal.
-6. **Sinnvoll** nach *Broadcast – Farbe RGBW*. Nach *Broadcast Schalten* oder *Dimmen* bringt *Zurück* den Zustand, den diese Befehle gesetzt haben, nicht den von vorher.
+**Blinklicht:** z. B. *Broadcast – Farbe RGBW* im Wechsel Rot 100 % und „alles 0“. Eine Rückkehr in den Zustand von vorher gibt es nicht mehr (*Broadcast – Zurück* ist nach dem Review entfernt); danach jede Gruppe bzw. Leuchte neu schalten oder eine Szene aufrufen. Vorschlag für alle Kanaltypen: Befund F1.
 
 ## 6. Einschränkungen und Hinweise
 
