@@ -359,18 +359,20 @@ g++ -std=c++11 -Wall -Isrc test/test_rgbw_helper.cpp -o /tmp/test_rgbw && /tmp/t
 
 **Funktioniert RGBW nicht wie beschrieben** (z. B. Farbe und Helligkeit kommen nicht in einem Fade): zuerst `aastat`, bei *OFF* `aaon`.
 
-Wichtige Logzeilen: `Color absolute`, `RGBW: level N with temporary colour (one fade)`, `RGBW: group colour with the group level N (one fade)`, `RGBW: colour (ACTIVATE)`, `RGBW: colour for a switched-off channel, lamp stays off (ACTIVATE)`, `RGBW: off`, `RGBW: colour again after relative dimming`, `RGBW: locking`/`unlocking`, `RGBW: stored state sent again`, `Broadcast RGBW: …`, `Broadcast back: …`, `RGBW: colour temperature skipped (N K)`, `RGBW: locked, HCL level stored for the unlock` bzw. `… ignored`.
+Wichtige Logzeilen: `Got RGBW: R G B W (valid X)`, `Send RGBW: R G B W` (mit dem Zusatz `(temporary, activated by the following DAPC)`, wenn ein `DAPC` folgt), `RGBW: level N with temporary color (one fade)`, `RGBW: level N`, `RGBW: group color with the group level N (one fade)`, `RGBW: color (ACTIVATE)`, `RGBW: color for a switched-off channel, lamp stays off (ACTIVATE)`, `RGBW: off`, `RGBW: all channels 0 -> switching off`, `RGBW: brightness from the color value: N %, level N`, `RGBW: color temperature skipped (N K)`, `Broadcast RGBW: …`. Beim Start, wenn ein EVG einen anderen Farbtyp als seine Gruppe hat: `Group N: color type of this EVG differs from the group, the group color is not tracked here` (Warnung). Nach dem relativen Dimmen steht vor der Endabfrage ein `Send RGBW` ohne Zusatz (B25).
 
 ## 10. Offen
 
 **Offen:**
-- Regression der anderen Farbtypen (HSV, RGB, TW, xyY) und Kanaltypen auf Hardware.
+- Regression der anderen Farbtypen und Kanaltypen auf Hardware: geprüft sind RGB, TW (Tc) und DT6 (RP2–RP10, ES1–ES6); HSV und xyY nur aus dem Code.
 - Szenen mit Farbe (KNX-Szenen und im Treiber gespeicherte Szenen) mit RGBW testen.
 - Szenen insgesamt überarbeiten: Heute werden DALI-Szenen 1:1 durchgereicht; nach einer Szene kennt das Gateway die angefahrenen Werte nicht, alle Status bleiben auf dem alten Wert. Betrifft alle Kanaltypen, deshalb nicht Teil dieser Erweiterung (Vorschlag F4 in den [Befunden](doc/RGBW-Befunde-Ausgangscode.md)).
-- Andere Treiber als der DA4-M.
+- Andere Treiber als der DA4-M. Ob andere RGBW-Treiber das Weiß ebenso über `SET TEMPORARY WAF DIMLEVEL` (236) erwarten, ist nicht geprüft (B8).
+- Nachführen beim Entsperren und Sperre bei HCL (G24) für alle Kanaltypen: nach Absprache als eigener PR nach diesem.
+- RGB + Farbtemperatur kombiniert (Issue #10): nach diesem PR.
 
 **Ideen, bewusst zurückgestellt:**
-- Treppenhauslicht mit RGBW (Farbe beim Einschalten, Sammelfenster). Mit Absicht nicht in dieser Version; bei Bedarf in einer späteren Version.
+- Treppenhauslicht mit RGBW. Heute in der ETS nicht zulässig; bei Bedarf in einer späteren Version.
 
 **Für den Maintainer:** Abstimmung zur RGBW-Erweiterung in der [Gegenüberstellung](doc/RGBW-Gegenueberstellung.md), Abschnitt 7; Befunde und Vorschläge zum Ausgangscode und zur DALI-Bibliothek in [RGBW-Befunde-Ausgangscode.md](doc/RGBW-Befunde-Ausgangscode.md).
 
@@ -378,14 +380,10 @@ Wichtige Logzeilen: `Color absolute`, `RGBW: level N with temporary colour (one 
 
 | Dokument | Inhalt |
 |---|---|
-| [doc/RGBW-Gegenueberstellung.md](doc/RGBW-Gegenueberstellung.md) | Änderungen am Code: ersetzte Stellen, Neues, Vorher/Nachher, wieder Entferntes, ETS und Speicher, vollständiges Diff |
-| [doc/RGBW-Testprotokoll.md](doc/RGBW-Testprotokoll.md) | Versionsverlauf, Befunde zum Treiber (B1–B29), alle Testrunden mit Logs |
+| [doc/RGBW-Gegenueberstellung.md](doc/RGBW-Gegenueberstellung.md) | Änderungen am Code: ersetzte Stellen, Neues, Vorher/Nachher, Änderungen seit dem ersten PR-Stand, ETS und Speicher, vollständiges Diff |
+| [doc/RGBW-Testprotokoll.md](doc/RGBW-Testprotokoll.md) | Versionsverlauf, Befunde zum Treiber (B1–B30), alle Testrunden mit Logs, Hardwaretest nach dem Review (Abschnitt 9) |
 | [doc/RGBW-Befunde-Ausgangscode.md](doc/RGBW-Befunde-Ausgangscode.md) | Befunde im Ausgangscode und in der Bibliothek, für den Maintainer |
-| [doc/README-Arbeitsfassung-2026-11-21.md](doc/README-Arbeitsfassung-2026-11-21.md) | Archiv: Arbeitsfassung dieser README vom 21.11.2026 |
-| [doc/README-Rohfassung-2026-11-16.md](doc/README-Rohfassung-2026-11-16.md) | Archiv: Rohfassung vom 16.11.2026 |
 | [doc/Applikationsbeschreibung-Dali.md](doc/Applikationsbeschreibung-Dali.md) | Applikationsbeschreibung des Gateways, mit neuem Abschnitt RGBW |
-
-**Pull Request** gegen `OpenKNX/OFM-Dali` (Basis `v1dev`) erst nach ausdrücklicher Freigabe.
 
 ## 12. Begriffe und Kürzel
 
