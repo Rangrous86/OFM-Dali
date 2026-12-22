@@ -2,7 +2,7 @@
 
 Dieses Dokument sammelt den **Verlauf** der RGBW-Erweiterung: Versionen, Befunde zum Treiber mit ihrem vollständigen Verlauf (auch widerlegte und überholte Annahmen), Entscheidungen und alle Testrunden mit Logzeilen und DALI-Frames. Die Beschreibung des aktuellen Stands steht in der [README](../README.md), die Änderungen am Code in der [Gegenüberstellung](RGBW-Gegenueberstellung.md), die Befunde im Ausgangscode für den Maintainer in [RGBW-Befunde-Ausgangscode.md](RGBW-Befunde-Ausgangscode.md).
 
-Zusammengestellt am 22.11.2026 aus der [Arbeitsfassung der README vom 21.11.2026](README-Arbeitsfassung-2026-11-21.md); die Texte sind übernommen, nur Überschriften und Verweise sind angepasst. Verweise wie „5.1“, „1.5“ oder „Abschnitt 4“ in den übernommenen Texten beziehen sich auf die Gliederung der Arbeitsfassung. Noch ältere Messprotokolle stehen ungekürzt in der [Rohfassung vom 16.11.2026](README-Rohfassung-2026-11-16.md).
+Zusammengestellt am 22.11.2026 aus der [Arbeitsfassung der README vom 21.11.2026](https://github.com/Rangrous86/OFM-Dali/blob/838280eca557df94751789d740f3f65e811e387e/doc/README-Arbeitsfassung-2026-11-21.md); die Texte sind übernommen, nur Überschriften und Verweise sind angepasst. Verweise wie „5.1“, „1.5“ oder „Abschnitt 4“ in den übernommenen Texten beziehen sich auf die Gliederung der Arbeitsfassung. Noch ältere Messprotokolle stehen ungekürzt in der [Rohfassung vom 16.11.2026](https://github.com/Rangrous86/OFM-Dali/blob/838280eca557df94751789d740f3f65e811e387e/doc/README-Rohfassung-2026-11-16.md). Beide Archivdateien liegen nur noch im Fork-Stand `838280e` und sind in diesem Stand nicht mehr enthalten.
 
 **Testkürzel:** am 23.11. eindeutig umbenannt (GR, BC, SP, AU, KR, KT, SL, SH, HC); Bedeutung aller Kürzel in der [README, Abschnitt 12](../README.md#12-begriffe-und-kürzel). In der Arbeitsfassung und der Rohfassung stehen noch die alten Kürzel (G, B, S, A, K bzw. A, B, H). Für den Hardwaretest nach dem Review (Abschnitt 9) kommen **RP1–RP10** (RP2040-Gateway) und **ES1–ES5** (ESP32-Gateway) dazu.
 
@@ -41,7 +41,7 @@ Zusammengestellt am 22.11.2026 aus der [Arbeitsfassung der README vom 21.11.2026
 
 ## 2. Befunde zum Treiber DA4-M (B1–B29)
 
-Diese Tabelle fasst zusammen, was wir über das Verhalten des DA4-M (und des Gateways) gelernt haben, einschließlich der Annahmen, die später widerlegt wurden. Die Nummern **B1 bis B29** werden an anderen Stellen der README als Verweis benutzt (B18–B26 aus dem `v13`-Test ab dem 19.11.2026, B27–B29 aus dem `v14`-Test am 21.11.2026, B30 aus dem Hardwaretest nach dem Review am 21.12.2026). Messwerte und Logs stehen in der [Rohfassung](README-Rohfassung-2026-11-16.md).
+Diese Tabelle fasst zusammen, was wir über das Verhalten des DA4-M (und des Gateways) gelernt haben, einschließlich der Annahmen, die später widerlegt wurden. Die Nummern **B1 bis B29** werden an anderen Stellen der README als Verweis benutzt (B18–B26 aus dem `v13`-Test ab dem 19.11.2026, B27–B29 aus dem `v14`-Test am 21.11.2026, B30 aus dem Hardwaretest nach dem Review am 21.12.2026). Messwerte und Logs stehen in der [Rohfassung](https://github.com/Rangrous86/OFM-Dali/blob/838280eca557df94751789d740f3f65e811e387e/doc/README-Rohfassung-2026-11-16.md).
 
 | Nr | Befund | Status | Belegt durch | Folge im Code |
 |---|---|---|---|---|
@@ -560,7 +560,7 @@ Die Tabelle ist der Grundtest aus `v6` mit den Erwartungen für `v13`. Für `v13
 
 ## 8. Befunde im Ausgangscode: Belege
 
-Die Befunde selbst (Wo, Was passiert, Folge, Betrifft, Stand, Vorschlag) stehen nur in [RGBW-Befunde-Ausgangscode.md](RGBW-Befunde-Ausgangscode.md). Diese Tabelle zeigt, worauf sich jeder Befund stützt: auf einen Test in diesem Protokoll oder nur auf eine Prüfung des Codes. G1–G15 stammen aus der Codeprüfung vom 18.11. Die frühere Tabelle im Wortlaut der Arbeitsfassung steht im [Archiv](README-Arbeitsfassung-2026-11-21.md), Abschnitt 5.8.
+Die Befunde selbst (Wo, Was passiert, Folge, Betrifft, Stand, Vorschlag) stehen nur in [RGBW-Befunde-Ausgangscode.md](RGBW-Befunde-Ausgangscode.md). Diese Tabelle zeigt, worauf sich jeder Befund stützt: auf einen Test in diesem Protokoll oder nur auf eine Prüfung des Codes. G1–G15 stammen aus der Codeprüfung vom 18.11. Die frühere Tabelle im Wortlaut der Arbeitsfassung steht im [Archiv](https://github.com/Rangrous86/OFM-Dali/blob/838280eca557df94751789d740f3f65e811e387e/doc/README-Arbeitsfassung-2026-11-21.md), Abschnitt 5.8.
 
 | # | Thema | Grundlage | Beleg in diesem Protokoll |
 |---|---|---|---|
