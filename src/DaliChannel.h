@@ -144,6 +144,9 @@ class DaliChannel : public OpenKNX::Channel
 		uint8_t _winLevel = 0;
 		bool _winColor = false;
 		bool _winFromOff = false;
+		// RGBW relative dimming: color sent since the last scene/broadcast/off; color to be sent again after dimming
+		bool _colorSent = false;
+		bool _dimmColorPending = false;
 		void rgbwRequestLevel(uint8_t arc);
 		void rgbwRequestColor();
 		void rgbwStartWindow();

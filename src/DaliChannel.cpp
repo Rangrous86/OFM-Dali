@@ -136,8 +136,11 @@ void DaliChannel::loop1()
 //    first, like a command that reached a DT6 channel before the lock (with a lock level: one fade with it).
 // 8. Staircase: not available with RGBW (ETS shows an error), isRgbw() is false for a staircase channel.
 // 9. Relative dimming: the first UP/DOWN aborts a color fade that is still running (also a pending window that is
-//    sent at the start of dimming) and does not take over the temporary color. After every relative dimming the
-//    stored color is sent again with ACTIVATE, right before the final level query (loopDimming).
+//    sent at the start of dimming) and does not take over the temporary color. After the relative dimming the
+//    stored color is sent again with ACTIVATE, right before the final level query (loopDimming), but only if
+//    - a color was sent since the last scene, broadcast or off (otherwise the lamp keeps e.g. the scene color), and
+//    - no other command follows the dimming (its fade would be cut off); a level or lock level takes the color along.
+// 10. The members of a group follow the group color whenever it is sent, also with a level command (see 3).
 // ---------------------------------------------------------------------------------------------------------
 bool DaliChannel::isRgbw()
 {
@@ -186,6 +189,14 @@ void DaliChannel::rgbwFlush()
 {
     _winPending = false;
     const bool colorKnown = !RgbwHelper::isOff(currentColor);
+    const bool dimming = _dimmDirection != DimmDirection::None;
+    if (!dimming && _dimmColorPending)
+    {
+        // command right after relative dimming: the color that is still to be sent again goes with it
+        _dimmColorPending = false;
+        _winColor = true;
+    }
+    bool colorSent = false;
 
     if (_winLevel > 0)
     {
@@ -193,6 +204,7 @@ void DaliChannel::rgbwFlush()
         {
             // switch-on, color + level in the window, or a group (always both targets): one fade
             sendColor(false); // temporary color, activated by the DAPC
+            colorSent = true;
             daliMaster.sendArc(_channelIndex, _winLevel, _isGroup);
             logDebugP("RGBW: level %i with temporary color (one fade)", _winLevel);
         }
@@ -205,6 +217,7 @@ void DaliChannel::rgbwFlush()
     }
     else if (_winColor && colorKnown)
     {
+        colorSent = true;
         if (!currentState)
         {
             // switched-off channel or group: the color fades in unseen at level 0, the lamp stays off
@@ -227,14 +240,24 @@ void DaliChannel::rgbwFlush()
         }
     }
 
+    if (colorSent)
+    {
+        _colorSent = true;
+        if (dimming)
+            _dimmColorPending = true; // the next UP/DOWN cuts it off
+        sendColorToMembers(); // group: all members now have the group color, also after a level command
+    }
+
     _winLevel = 0;
     _winColor = false;
     _winFromOff = false;
 }
 
-// Drops a pending window (scene, group or broadcast command)
+// Drops a pending window (scene, group or broadcast command, off), also a color to be sent again after dimming
 void DaliChannel::rgbwCancel()
 {
+    _colorSent = false;
+    _dimmColorPending = false;
     _winPending = false;
     _winLevel = 0;
     _winColor = false;
@@ -293,8 +316,16 @@ void DaliChannel::loopDimming()
         {
             _dimmFinalQuery = false;
             // RGBW: UP/DOWN cut off a color fade that was still running, send the color again (concept point 9)
-            if (isRgbw() && !RgbwHelper::isOff(currentColor))
-                sendColor(true);
+            // With an open collection window the color goes out with that command instead (rgbwFlush)
+            if (_dimmColorPending && !_winPending)
+            {
+                _dimmColorPending = false;
+                if (isRgbw() && !RgbwHelper::isOff(currentColor))
+                {
+                    sendColor(true);
+                    sendColorToMembers();
+                }
+            }
             queryActualLevel();
         }
         return;
@@ -638,7 +669,13 @@ void DaliChannel::koHandleScene(GroupObject &ko)
 
     // the driver executes the scene on its own: a pending RGBW window and the level target are dropped
     if (isRgbw())
+    {
         rgbwCancel();
+        if (_isGroup && _members != nullptr)
+            for (int i = 0; i < ChannelCount; i++)
+                if ((_members[i]._groups & (1 << _channelIndex)) && _members[i].isRgbw())
+                    _members[i].rgbwCancel();
+    }
     daliMaster.sendCommand(_channelIndex, Dali::Command::GO_TO_SCENE | number, _isGroup);
 }
 
@@ -869,6 +906,7 @@ void DaliChannel::koHandleDimmRel(GroupObject &ko)
         // a pending window goes out first
         if (_winPending)
             rgbwFlush();
+        _dimmColorPending = _colorSent; // send the color again after dimming (concept point 9)
     }
 
     currentDimmValue = &currentStep;
@@ -1003,17 +1041,20 @@ void DaliChannel::koHandleLock(GroupObject &ko)
     }
 
     // RGBW: a pending collection window holds telegrams that arrived before the lock / unlock command. They are
-    // executed, like on a DT6 channel, so color and status stay consistent with the driver.
-    if (isRgbw() && _winPending)
+    // executed, like on a DT6 channel, so color and status stay consistent with the driver. The same applies to a
+    // color that is still to be sent again after relative dimming.
+    if (isRgbw() && (_winPending || _dimmColorPending))
     {
-        if (behave != PT_lock_no && _winColor && !RgbwHelper::isOff(currentColor))
+        if (behave != PT_lock_no && (_winColor || _dimmColorPending) && !RgbwHelper::isOff(currentColor))
         {
             // the lock behaviour sends a level next: the color goes as temporary color and is activated by that DAPC
             // (one fade). A separate ACTIVATE would be cut off by the DAPC that follows directly.
             sendColor(false);
             rgbwCancel();
+            _colorSent = true;
+            sendColorToMembers();
         }
-        else
+        else if (_winPending)
         {
             rgbwFlush();
         }
@@ -1185,6 +1226,7 @@ bool DaliChannel::handleColorRGBW(GroupObject &ko)
         logDebugP("RGBW: brightness from the color value: %i %%, level %i", (int)(RgbwHelper::percentFromAmplitude(RgbwHelper::maxChannel(currentColor)) + 0.5f), sliderArc);
         _winColor = true;
         rgbwRequestLevel(sliderArc);
+        sendColorToMembers(); // before the level: the members scale their color status with the new mix
         setDimmState(sliderArc, true, true);
         currentState = true;
     }
@@ -1628,6 +1670,7 @@ void DaliChannel::setGroupColor(uint16_t group, uint8_t colorType, DaliChannel &
         if (rgbwSliderMode())
             RgbwHelper::normalise(currentColor, _mix);
         rgbwCancel();
+        _colorSent = true; // the driver gets the group color, relative dimming of this EVG may cut off its fade
         sendRgbwState();
         return;
     }
