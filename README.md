@@ -91,7 +91,7 @@ Ob Werte unter 100 % die Helligkeit ändern, hängt vom Parameter *Helligkeit be
 
 ## 4. Einrichtung von RGBW in der ETS
 
-Voraussetzung: Die ETS-Applikation 0.13 ist importiert und das Gerät eingefügt bzw. aktualisiert (Abschnitt 7).
+Voraussetzung: Eine ETS-Applikation mit RGBW ist importiert und das Gerät eingefügt bzw. aktualisiert (Abschnitt 7). Getestet mit einer lokal erzeugten 0.14.
 
 ### 4.1 Treiber adressieren und Gruppen zuordnen
 
@@ -112,9 +112,9 @@ Voraussetzung: Die ETS-Applikation 0.13 ist importiert und das Gerät eingefügt
 | *Farbe ansteuern per* | **RGBW** |
 | *Helligkeit bei RGBW* | **Über Objekt „Dimmen absolut“** (Standard): Die Farbe ist nur die Mischung, die Helligkeit kommt über *Dimmen absolut*, *Schalten* und *Dimmen relativ*. Richtig für Visualisierungen mit eigener Helligkeitsadresse (z. B. Home Assistant mit `brightness_address`).<br>**Aus dem RGBW-Wert:** Der größte Kanal ist die Helligkeit. Für Clients, die nur ein Farbobjekt haben. |
 | *Einschaltwert Tag / Nacht* | Helligkeit beim Einschalten, wenn keine HCL-Helligkeit aktiv ist; **0 = letzter Dimmwert**. Wer beim Einschalten den letzten Dimmwert will, muss hier 0 einstellen, sonst gilt der eingestellte Wert (Rangfolge in Abschnitt 5) |
-| *Sperrobjekt anzeigen* | optional; dann *Sperren bei*, *Verhalten bei Sperre* (Keine Änderung / Anschalten = Einschaltwert / Ausschalten / Fester Wert in %) und *Verhalten bei Entsperren*. *Anschalten* nimmt bei RGBW den Einschaltwert nach der Rangfolge in Abschnitt 5 (HCL vor Tag/Nacht) |
-| *Bei Entsperren vorherigen Zustand wiederherstellen* | nur bei RGBW mit Sperrobjekt. **Nein:** Befehle während der Sperre werden verworfen, beim Entsperren gilt *Verhalten bei Entsperren*. **Ja:** *Schalten*, *Dimmen absolut* und *Farbe* während der Sperre werden gespeichert und beim Entsperren als ein Befehl ausgeführt; *Verhalten bei Entsperren* gilt dann nicht. |
-| *HCL aktivieren* | Helligkeit möglich, hat beim Einschalten Vorrang vor Tag/Nacht; eine aktivierte Farbtemperatur wird bei RGBW übersprungen. Getestet mit `v15`/`v15b` (H1–H6) (Abschnitt 6) |
+| *Sperrobjekt anzeigen* | optional; dann *Sperren bei*, *Verhalten bei Sperre* (Keine Änderung / Anschalten = Einschaltwert / Ausschalten / Fester Wert in %) und *Verhalten bei Entsperren*. Bei RGBW wie bei allen Kanaltypen: Die Sperre stellt nur den Pegel, die Farbe bleibt im Treiber. *Anschalten* nimmt den Einschaltwert Tag/Nacht (0 = letzter Wert). Eine Farbe, die kurz vor dem Sperrbefehl noch im Sammelfenster liegt, wird noch ausgeführt, mit einem Sperrwert zusammen in einem Fade. |
+| *HCL aktivieren* | Helligkeit möglich, hat beim Einschalten Vorrang vor Tag/Nacht; eine aktivierte Farbtemperatur wird bei RGBW übersprungen. HCL-Helligkeit mit RGBW getestet im ersten PR-Stand (H1–H5); HCL beachtet die Sperre nicht (Befund G24, alle Kanaltypen). |
+| *Betriebsart* | **nicht** Treppenlicht: RGBW mit Treppenlicht ist nicht zulässig, die ETS zeigt dann einen Fehler. |
 | *Farbe übertragen per* | ohne Bedeutung bei RGBW (ausgeblendet) |
 
 Objekte, am Beispiel A0 (je Kanal 20 Nummern weiter, A1 = 320–327):
@@ -134,10 +134,11 @@ Objekte, am Beispiel A0 (je Kanal 20 Nummern weiter, A1 = 320–327):
 
 *Dali-GW → Gruppen → Gn*
 
-- *Gerätetyp* **Farbig**, *Farbe ansteuern per* **RGBW**. Die übrigen Parameter sind dieselben wie bei der Einzeladresse (4.2), einschließlich *Helligkeit bei RGBW* und *wiederherstellen*.
+- *Gerätetyp* **Farbig**, *Farbe ansteuern per* **RGBW**. Die übrigen Parameter sind dieselben wie bei der Einzeladresse (4.2), einschließlich *Helligkeit bei RGBW*; Treppenlicht ist auch hier mit RGBW nicht zulässig.
 - Welche Treiber zur Gruppe gehören, legt der Reiter *DALI Einstellungen* der Treiber fest (4.1), nicht die Gruppe.
 - Objekte wie bei der Einzeladresse, z. B. G0 = 1800–1807, G1 = 1819–1826, G2 = 1838–1845.
 - Eine Gruppe bekommt immer die vollständige Farbe: Kanäle ohne Gültigkeitsbit werden 0 (Abschnitt 6).
+- Mitglieder mit **demselben** Farbtyp übernehmen die Gruppenfarbe in ihren Farbstatus (Abschnitt 2). Ein Mitglied mit anderem Farbtyp, z. B. ein RGB-Treiber in einer RGBW-Gruppe, folgt Schalten und Pegel der Gruppe, sein Farbstatus aber nicht. Das Gateway meldet das beim Start im Log, die ETS erklärt es in der Kontexthilfe am Farbtyp der Gruppe.
 
 ### 4.4 Broadcast (Modul)
 
@@ -148,7 +149,6 @@ Objekte, am Beispiel A0 (je Kanal 20 Nummern weiter, A1 = 320–327):
 | 21 | Dali: Broadcast – Schalten | 1.001 |
 | 22 | Dali: Broadcast – Dimmen absolut | 5.001 |
 | 26 | **Dali: Broadcast – Farbe RGBW** | 251.600, 6 Byte |
-| 27 | **Dali: Broadcast – Zurück** | 1.015 (1 = auslösen) |
 
 ### 4.5 Beispiel Home Assistant (optional)
 

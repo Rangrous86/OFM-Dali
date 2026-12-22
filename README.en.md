@@ -91,7 +91,7 @@ Whether values below 100 % change the brightness depends on the parameter *Helli
 
 ## 4. Setting up RGBW in the ETS
 
-Requirement: the ETS application 0.13 is imported and the device inserted or updated (section 7).
+Requirement: an ETS application with RGBW is imported and the device inserted or updated (section 7). Tested with a locally generated 0.14.
 
 ### 4.1 Address the drivers and assign groups
 
@@ -112,9 +112,9 @@ Requirement: the ETS application 0.13 is imported and the device inserted or upd
 | *Farbe ansteuern per* (color control) | **RGBW** |
 | *Helligkeit bei RGBW* (brightness with RGBW) | **Via object "Dimmen absolut"** (default): the color is the mix only, the brightness comes from *Dimmen absolut*, *Schalten* and *Dimmen relativ*. Right for visualisations with their own brightness address (e.g. Home Assistant with `brightness_address`).<br>**From the RGBW value:** the largest channel is the brightness. For clients that only have one color object. |
 | *Einschaltwert Tag / Nacht* (switch-on value day/night) | brightness when switching on if no HCL brightness is active; **0 = last dim value**. To get the last dim value at switch-on, set 0 here, otherwise the set value applies (order in section 5) |
-| *Sperrobjekt anzeigen* (show lock object) | optional; then *Sperren bei*, *Verhalten bei Sperre* (no change / switch on = switch-on value / switch off / fixed value in %) and *Verhalten bei Entsperren*. For RGBW, *switch on* takes the switch-on value by the order in section 5 (HCL before day/night) |
-| *Bei Entsperren vorherigen Zustand wiederherstellen* (restore previous state on unlock) | RGBW with lock object only. **No:** commands during the lock are discarded, *Verhalten bei Entsperren* applies on unlock. **Yes:** *Schalten*, *Dimmen absolut* and *Farbe* during the lock are stored and executed as one command on unlock; *Verhalten bei Entsperren* does not apply then. |
-| *HCL aktivieren* | brightness possible, takes priority over day/night at switch-on; an activated color temperature is skipped for RGBW. Tested with `v15`/`v15b` (H1–H6) (section 6) |
+| *Sperrobjekt anzeigen* (show lock object) | optional; then *Sperren bei*, *Verhalten bei Sperre* (no change / switch on = switch-on value / switch off / fixed value in %) and *Verhalten bei Entsperren*. For RGBW as for all channel types: the lock only sets the level, the color stays in the driver. *Switch on* takes the day/night switch-on value (0 = last value). A color that is still in the collection window shortly before the lock command is still executed, together with a lock value in one fade. |
+| *HCL aktivieren* | brightness possible, takes priority over day/night at switch-on; an activated color temperature is skipped for RGBW. HCL brightness with RGBW tested in the first PR state (H1–H5); HCL does not respect the lock (finding G24, all channel types). |
+| *Betriebsart* (operating mode) | **not** staircase light: RGBW with staircase light is not allowed, the ETS then shows an error. |
 | *Farbe übertragen per* | not relevant for RGBW (hidden) |
 
 Objects, example A0 (20 numbers further per channel, A1 = 320–327):
@@ -134,10 +134,11 @@ Objects, example A0 (20 numbers further per channel, A1 = 320–327):
 
 *Dali-GW → Gruppen → Gn*
 
-- *Gerätetyp* **Farbig**, *Farbe ansteuern per* **RGBW**. The other parameters are the same as for the single address (4.2), including *Helligkeit bei RGBW* and *restore*.
+- *Gerätetyp* **Farbig**, *Farbe ansteuern per* **RGBW**. The other parameters are the same as for the single address (4.2), including *Helligkeit bei RGBW*; staircase light is not allowed with RGBW here either.
 - Which drivers belong to the group is defined in the tab *DALI Einstellungen* of the drivers (4.1), not in the group.
 - Objects as for the single address, e.g. G0 = 1800–1807, G1 = 1819–1826, G2 = 1838–1845.
 - A group always gets the complete color: channels without a valid bit become 0 (section 6).
+- Members with the **same** color type take over the group color into their color status (section 2). A member with a different color type, e.g. an RGB driver in an RGBW group, follows switching and level of the group, but not its color status. The gateway reports this in the log at start, the ETS explains it in the context help at the color type of the group.
 
 ### 4.4 Broadcast (module)
 
@@ -148,7 +149,6 @@ Objects, example A0 (20 numbers further per channel, A1 = 320–327):
 | 21 | Dali: Broadcast – Schalten | 1.001 |
 | 22 | Dali: Broadcast – Dimmen absolut | 5.001 |
 | 26 | **Dali: Broadcast – Farbe RGBW** | 251.600, 6 bytes |
-| 27 | **Dali: Broadcast – Zurück** | 1.015 (1 = trigger) |
 
 ### 4.5 Example Home Assistant (optional)
 
