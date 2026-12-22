@@ -5,7 +5,7 @@ Diese Gegenüberstellung zeigt, **was am Code geändert ist**: welche Dateien ne
 | | |
 |---|---|
 | **Vergleichsbasis** | `OpenKNX/OFM-Dali`, Branch `v1dev`, Commit `493201d` |
-| **Neuer Stand** | Fork `Rangrous86/OFM-Dali`, Branch `rgbw-v2`: Code-Stand `2f0afd5`, dazu `0a0b37a` (nur Applikationsbeschreibung). Commits siehe [Testprotokoll, Abschnitt 9.1](RGBW-Testprotokoll.md#91-stand-und-änderungen) |
+| **Neuer Stand** | Fork `Rangrous86/OFM-Dali`, Branch `rgbw-v2`, Commit `adc9c31` (darin `0a0b37a`: nur Applikationsbeschreibung). Commits siehe [Testprotokoll, Abschnitt 9.1](RGBW-Testprotokoll.md#91-stand-und-änderungen) |
 | **Firmware / ETS** | getestet mit `GW-REG1-Dali` `v1dev` (`e6f8d2f`), lokal mit Applikationsversion 0.14 (`ReplacesVersions` bis 0.13). Die Versionsänderung gehört in das Geräteprojekt und ist nicht Teil dieses PR |
 | **Bibliothek** | `OpenKNX/dali` **unverändert** |
 | **Erster PR-Stand** | Fork `v1dev`, Commit `838280e` (Code `v15b` auf Basis `a120578`); die Gegenüberstellung dazu steht [dort](https://github.com/Rangrous86/OFM-Dali/blob/838280eca557df94751789d740f3f65e811e387e/doc/RGBW-Gegenueberstellung.md) |
@@ -39,16 +39,16 @@ Diese Gegenüberstellung zeigt, **was am Code geändert ist**: welche Dateien ne
 ```
  doc/Applikationsbeschreibung-Dali.md       | 103 ++++++++---
  src/Baggages/Help_de/DGW-Gruppe-Farbtyp.md |   9 +
- src/DaliChannel.cpp                        | 476 ++++++++++++++++++++++++++++++++++++++++++++++++-
+ src/DaliChannel.cpp                        | 482 ++++++++++++++++++++++++++++++++++++++++++++++++-
  src/DaliChannel.h                          |  55 +++++-
  src/DaliModule.cpp                         | 246 ++++++++++++++++++++++++-
  src/DaliModule.group.templ.xml             |  43 +++--
  src/DaliModule.h                           |   8 +
  src/DaliModule.share.xml                   |  12 +-
  src/DaliModule.single.templ.xml            | 145 ++++++++-------
- src/RgbwHelper.h                           | 150 ++++++++++++++++
+ src/RgbwHelper.h                           | 150 +++++++++++++++
  test/test_rgbw_helper.cpp                  | 136 ++++++++++++++
- 11 files changed, 1269 insertions(+), 114 deletions(-)
+ 11 files changed, 1275 insertions(+), 114 deletions(-)
 ```
 
 **Grundsatz:** Der Ausgangscode bleibt für die anderen Kanal- und Farbtypen weitgehend unverändert. Die RGBW-Logik hängt sich mit `if (isRgbw())` an die bestehenden Stellen an; der bisherige Weg steht jeweils im `else`. `isRgbw()` ist bei Treppenlicht immer falsch, ein solcher Kanal läuft also ganz über den Ausgangscode. Für **alle** Kanal- bzw. Farbtypen gelten nur die in Abschnitt 2 und 3 mit „alle“ markierten Stellen; sie sind in Abschnitt 7 zusammengefasst und in der PR-Beschreibung genannt.
@@ -88,6 +88,7 @@ Ersetzte Stellen in der ETS-Applikation und in der Applikationsbeschreibung steh
 | `sendColorAsRGBW(r, g, b, w, activate)` | DALI: DTR0–2 + `SET TEMPORARY RGB DIMLEVEL` (235), DTR0–2 + `SET TEMPORARY WAF DIMLEVEL` (236, Amber/Freecolour = MASK), optional `ACTIVATE` (226) | RGBW |
 | `koHandleLock` | ein offenes Sammelfenster wird vor dem Sperrverhalten ausgeführt; folgt ein Sperrpegel, geht eine Farbe aus dem Fenster als temporäre Farbe mit diesem `DAPC` (ein Fade, B30) | RGBW |
 | `koHandleDimmRel` | offenes Fenster vorher senden; *Schalten Status* sofort bei *Heller* aus Aus (Befund G16) | RGBW |
+| `loopDimming`, Endabfrage nach dem relativen Dimmen | unmittelbar vor der Abfrage des Endpegels aus `v1dev` die gespeicherte Farbe mit `ACTIVATE` (`sendColor(true)`), weil `UP`/`DOWN` einen laufenden Farb-Fade abbrechen (B25). Ergänzung zum relativen Dimmen aus `v1dev` für RGBW, mit der Lösung aus dem ersten PR-Stand | RGBW |
 | `koHandleScene`, `setGroupState` (beide) | offenes Fenster verwerfen (Szene bzw. Gruppenbefehl hat den Treiber schon gestellt) | RGBW |
 | `setTemperature` | bei RGBW übersprungen, Log `RGBW: color temperature skipped` | RGBW |
 | `setBrightness` (HCL bei brennender Lampe) | bei RGBW wie *Dimmen absolut* über das Sammelfenster, `setDimmState` | RGBW |
@@ -250,7 +251,7 @@ Nachher (gleicher Befehl, vorher offene RGBW-Fenster verwerfen):
 | Farbe und/oder Helligkeit | temporäre Farbe (`…EB`, `…EC`) + `DAPC` in **einem** Fade; Farbe allein: Einzel-EVG `ACTIVATE`, Gruppe Farbe + Gruppenpegel; Helligkeit allein: Einzel-EVG nur `DAPC`, Gruppe Gruppenfarbe + `DAPC` |
 | Farbe an ausgeschalteten Kanal | `ACTIVATE` (Lampe bleibt aus); mit *Ein* bzw. Helligkeit im Fenster ein Befehl |
 | Ausschalten, alles 0 | `DAPC 0` |
-| Relatives Dimmen | wie `v1dev` (`RECALL MIN`/`UP`/`DOWN`, Abfrage am Ende); offenes Fenster vorher gesendet |
+| Relatives Dimmen | wie `v1dev` (`RECALL MIN`/`UP`/`DOWN`, Abfrage am Ende); offenes Fenster vorher gesendet; vor der Endabfrage die Farbe erneut mit `ACTIVATE` (B25) |
 | Sperre | wie `v1dev` (Pegel per `DAPC`, Farbe bleibt im Treiber); Farbe aus einem offenen Fenster als temporäre Farbe mit dem Sperrpegel |
 | Szene | unverändert `GO TO SCENE` |
 | HCL | Einschalten: HCL-Pegel wie *Ein* (Sammelfenster); Nachführung bei brennender Lampe wie *Dimmen absolut*; Farbtemperatur bei RGBW übersprungen |
@@ -265,7 +266,7 @@ Nach dem Review ist der Code auf den aktuellen `v1dev` neu aufgesetzt. Diese Tei
 |---|---|
 | Eigener RGBW-Zweig in der Sperre (`rgbwLock`, `rgbwUnlock`, `rgbwLockArc`, `rgbwRestoreOnUnlock`), Parameter *Bei Entsperren vorherigen Zustand wiederherstellen*, Speichern während der Sperre | entfernt; RGBW nutzt die gemeinsame Sperre aus `v1dev`. Nachführen beim Entsperren für alle Typen folgt nach Absprache als eigener PR |
 | *Broadcast – Zurück* (Modul-Objekt 7, `koHandleBroadcastBack`, `rgbwRestore`, `rgbwSendState`, `rgbwColourKnown`, `isInRgbwGroup`) | entfernt (Vorschlag für alle Typen: Befunde F1) |
-| RGBW-Zweig im relativen Dimmen (`loopDimming` am Minimum, `loopStopQuery`, `_stopQueryAt`, Pegelabfrage nach dem Stopp für alle) | entfernt; das neue relative Dimmen aus `v1dev` gilt (Abfrage je Schritt und am Ende, Aus am Minimum) |
+| RGBW-Zweig im relativen Dimmen (`loopDimming` am Minimum, `loopStopQuery`, `_stopQueryAt`, Pegelabfrage nach dem Stopp für alle) | entfernt; das neue relative Dimmen aus `v1dev` gilt (Abfrage je Schritt und am Ende, Aus am Minimum). Das Nachsenden der Farbe (B25) ist als Ergänzung an die Endabfrage aus `v1dev` gehängt (`adc9c31`); es war beim Umstellen zunächst mit entfallen (Testprotokoll ES6) |
 | `currentState = arc > 0` in `koHandleDimmAbs` (für alle) | entfernt; `v1dev` führt den Merker in `setDimmState` (`syncCurrentState`) |
 | RGBW-Behandlung in `setGroupState`, `setSwitchState` nur bei Änderung | entfernt; `v1dev` gibt Schalten und Pegel an die Mitglieder (`setGroupState`/`applyLevel`), RGBW verwirft dort nur das offene Fenster |
 | HCL während der Sperre (`v15b`, G24) | entfällt mit dem eigenen Sperrzweig; offen für alle Typen (Befunde G24) |
@@ -523,7 +524,7 @@ namespace RgbwHelper
 
 ## Anhang B: vollständiges Diff
 
-Erzeugt mit `git diff 493201d rgbw-v2 -- src test doc/Applikationsbeschreibung-Dali.md` (Code-Stand `2f0afd5`, Applikationsbeschreibung `0a0b37a`).
+Erzeugt mit `git diff 493201d rgbw-v2 -- src test doc/Applikationsbeschreibung-Dali.md` (Stand `adc9c31`).
 
 ```diff
 diff --git a/doc/Applikationsbeschreibung-Dali.md b/doc/Applikationsbeschreibung-Dali.md
@@ -666,7 +667,7 @@ index 0000000..516c2a2
 +
 +Das Gateway meldet solche EVGs beim Start im Log.
 diff --git a/src/DaliChannel.cpp b/src/DaliChannel.cpp
-index d041d9c..58f3c13 100644
+index d041d9c..383c7dd 100644
 --- a/src/DaliChannel.cpp
 +++ b/src/DaliChannel.cpp
 @@ -1,4 +1,5 @@
@@ -675,7 +676,7 @@ index d041d9c..58f3c13 100644
  #include "OpenKNX.h"
  
  DaliChannel::DaliChannel(Dali::Master &_daliMaster) : daliMaster(_daliMaster) {}
-@@ -109,6 +110,160 @@ void DaliChannel::loop1()
+@@ -109,6 +110,163 @@ void DaliChannel::loop1()
      loopDimming();
      loopError();
      loopQueryLevel();
@@ -704,6 +705,9 @@ index d041d9c..58f3c13 100644
 +// 7. Lock: common lock of all channel types (level only, the driver keeps its color); a pending window is executed
 +//    first, like a command that reached a DT6 channel before the lock (with a lock level: one fade with it).
 +// 8. Staircase: not available with RGBW (ETS shows an error), isRgbw() is false for a staircase channel.
++// 9. Relative dimming: the first UP/DOWN aborts a color fade that is still running (also a pending window that is
++//    sent at the start of dimming) and does not take over the temporary color. After every relative dimming the
++//    stored color is sent again with ACTIVATE, right before the final level query (loopDimming).
 +// ---------------------------------------------------------------------------------------------------------
 +bool DaliChannel::isRgbw()
 +{
@@ -836,7 +840,17 @@ index d041d9c..58f3c13 100644
  }
  
  void DaliChannel::loopStaircase()
-@@ -396,8 +551,8 @@ void DaliChannel::processInputKo(GroupObject &ko)
+@@ -134,6 +292,9 @@ void DaliChannel::loopDimming()
+         if (_dimmFinalQuery && _queryId == 0 && millis() - _dimmLast > DimmInterval)
+         {
+             _dimmFinalQuery = false;
++            // RGBW: UP/DOWN cut off a color fade that was still running, send the color again (concept point 9)
++            if (isRgbw() && !RgbwHelper::isOff(currentColor))
++                sendColor(true);
+             queryActualLevel();
+         }
+         return;
+@@ -396,8 +557,8 @@ void DaliChannel::processInputKo(GroupObject &ko)
          //logDebugP("Got SHORT KO %i", chanIndex);
      }
  
@@ -847,7 +861,7 @@ index d041d9c..58f3c13 100644
      switch (chanIndex)
      {
      case DGW_Koswitch:
-@@ -475,6 +630,9 @@ void DaliChannel::koHandleScene(GroupObject &ko)
+@@ -475,6 +636,9 @@ void DaliChannel::koHandleScene(GroupObject &ko)
          return;
      }
  
@@ -857,7 +871,7 @@ index d041d9c..58f3c13 100644
      daliMaster.sendCommand(_channelIndex, Dali::Command::GO_TO_SCENE | number, _isGroup);
  }
  
-@@ -537,8 +695,18 @@ void DaliChannel::koHandleColorAbs(GroupObject &ko, ColorChannel channel)
+@@ -537,8 +701,18 @@ void DaliChannel::koHandleColorAbs(GroupObject &ko, ColorChannel channel)
      logDebugP("AutoSwitchConfig %i %i", ParamDGW_hcl_manu_col, _hclIsAutoMode);
  
      currentColor[(uint8_t)channel] = ko.value(Dpt(5, 4));
@@ -876,7 +890,7 @@ index d041d9c..58f3c13 100644
      logDebugP("AutoSwitchConfig2 %i %i", ParamDGW_hcl_manu_col, _hclIsAutoMode);
  }
  
-@@ -573,7 +741,10 @@ void DaliChannel::handleSwitchNormal(GroupObject &ko)
+@@ -573,7 +747,10 @@ void DaliChannel::handleSwitchNormal(GroupObject &ko)
          } else {
              logDebugP(isNight ? "Turning on night value" : "Turning on day value");
          }
@@ -888,7 +902,7 @@ index d041d9c..58f3c13 100644
  
          if(useHclTemperature())
          {
-@@ -586,7 +757,10 @@ void DaliChannel::handleSwitchNormal(GroupObject &ko)
+@@ -586,7 +763,10 @@ void DaliChannel::handleSwitchNormal(GroupObject &ko)
      else
      {
          logDebugP("Turning off");
@@ -900,7 +914,7 @@ index d041d9c..58f3c13 100644
          setSwitchState(false);
      }
  }
-@@ -602,7 +776,7 @@ bool DaliChannel::useHclBrightness()
+@@ -602,7 +782,7 @@ bool DaliChannel::useHclBrightness()
  
  bool DaliChannel::useHclTemperature()
  {
@@ -909,7 +923,7 @@ index d041d9c..58f3c13 100644
      if(_hclCurve == HclDisabled || !_hclIsAutoMode || _hclCurrentTemp == 0)
          return false;
      uint8_t _channelIndex = _hclCurve; // ParamDGWH_* are indexed by the curve
-@@ -684,6 +858,13 @@ void DaliChannel::koHandleDimmRel(GroupObject &ko)
+@@ -684,6 +864,13 @@ void DaliChannel::koHandleDimmRel(GroupObject &ko)
          return;
      }
  
@@ -923,7 +937,7 @@ index d041d9c..58f3c13 100644
      currentDimmValue = &currentStep;
      currentDimmType = DimmType::Brigthness;
      _dimmLastStatus = millis();
-@@ -707,6 +888,8 @@ void DaliChannel::koHandleDimmRel(GroupObject &ko)
+@@ -707,6 +894,8 @@ void DaliChannel::koHandleDimmRel(GroupObject &ko)
                  daliMaster.sendCommand(_channelIndex, Dali::Command::RECALL_MIN, _isGroup, true);
                  *currentDimmValue = _min;
                  currentState = true;
@@ -932,7 +946,7 @@ index d041d9c..58f3c13 100644
                  queryActualLevel();
                  logDebugP("starting with min %i", _min);
                  _dimmLast = millis();
-@@ -737,10 +920,44 @@ void DaliChannel::koHandleDimmAbs(GroupObject &ko)
+@@ -737,10 +926,44 @@ void DaliChannel::koHandleDimmAbs(GroupObject &ko)
      float value = DaliHelper::dpt5ToPercent(raw);
      uint8_t arc = DaliHelper::percentToArc(value);
      logDebugP("Dimming absolute to %.2f%% (arc %i)", value, arc);
@@ -978,7 +992,7 @@ index d041d9c..58f3c13 100644
  void DaliChannel::koHandleLock(GroupObject &ko)
  {
      bool value = ko.value(Dpt(1, 1));
-@@ -779,6 +996,23 @@ void DaliChannel::koHandleLock(GroupObject &ko)
+@@ -779,6 +1002,23 @@ void DaliChannel::koHandleLock(GroupObject &ko)
          percent = _isGroup ? ParamDGWG_unlockvalue : ParamDGW_unlockvalue;
      }
  
@@ -1002,7 +1016,7 @@ index d041d9c..58f3c13 100644
      uint8_t arc = 0;
      switch (behave)
      {
-@@ -842,11 +1076,18 @@ void DaliChannel::koHandleColor(GroupObject &ko)
+@@ -842,11 +1082,18 @@ void DaliChannel::koHandleColor(GroupObject &ko)
          case PT_colorType_XYY:
              handleColorXYY(ko);
              break;
@@ -1022,7 +1036,7 @@ index d041d9c..58f3c13 100644
      logDebugP("AutoConf %i %i %i", _isGroup, _isGroup ? ParamDGW_hcl_manu_col : ParamDGWG_hcl_manu_col, _hclIsAutoMode);
  }
  
-@@ -884,6 +1125,91 @@ void DaliChannel::handleColorRGB(GroupObject &ko)
+@@ -884,6 +1131,91 @@ void DaliChannel::handleColorRGB(GroupObject &ko)
      sendColor();
  }
  
@@ -1114,7 +1128,7 @@ index d041d9c..58f3c13 100644
  void DaliChannel::handleColorTW(GroupObject &ko)
  {
      uint16_t kelvin = ko.value(Dpt(7, 600));
-@@ -933,6 +1259,11 @@ void DaliChannel::sendKoStateOnChange(uint16_t koNr, const KNXValue &value, cons
+@@ -933,6 +1265,11 @@ void DaliChannel::sendKoStateOnChange(uint16_t koNr, const KNXValue &value, cons
  
  void DaliChannel::setTemperature(uint16_t value)
  {
@@ -1126,7 +1140,7 @@ index d041d9c..58f3c13 100644
      logDebugP("Set Kelvin: %i K", value);
      uint16_t mirek = 1000000.0 / value;
      //TODO check the colorType and then set RGB or TW or do nothing if it is no color Device
-@@ -941,11 +1272,23 @@ void DaliChannel::setTemperature(uint16_t value)
+@@ -941,11 +1278,23 @@ void DaliChannel::setTemperature(uint16_t value)
      daliMaster.sendExtendedCommand(_channelIndex, 0x08, Dali::ExtendedCommandDT8::SET_TEMP_COLOUR_TEMPERATURE, _isGroup);
      daliMaster.sendExtendedCommand(_channelIndex, 0x08, Dali::ExtendedCommandDT8::ACTIVATE, _isGroup);
      sendKoStateOnChange(DGW_Kocolor_rgb_state, value, Dpt(7, 600));
@@ -1150,7 +1164,7 @@ index d041d9c..58f3c13 100644
      uint8_t arc = DaliHelper::percentToArc(value);
      daliMaster.sendArc(_channelIndex, arc, _isGroup);
      // report the level that was really sent (raw byte, see setDimmState)
-@@ -974,11 +1317,21 @@ void DaliChannel::queryActualLevel()
+@@ -974,11 +1323,21 @@ void DaliChannel::queryActualLevel()
      _discardQuery = false;
  }
  
@@ -1173,7 +1187,7 @@ index d041d9c..58f3c13 100644
      if (colorType == PT_colorType_HSV)
      {
          ColorHelper::hsvToRGB(currentColor[0], currentColor[1], currentColor[2], r, g, b);
-@@ -1012,6 +1365,31 @@ void DaliChannel::sendColorAsRGB(uint8_t r, uint8_t g, uint8_t b)
+@@ -1012,6 +1371,31 @@ void DaliChannel::sendColorAsRGB(uint8_t r, uint8_t g, uint8_t b)
      daliMaster.sendExtendedCommand(_channelIndex, 0x08, Dali::ExtendedCommandDT8::ACTIVATE, _isGroup);
  }
  
@@ -1205,7 +1219,7 @@ index d041d9c..58f3c13 100644
  void DaliChannel::sendColorAsXY(uint8_t r, uint8_t g, uint8_t b)
  {
      uint16_t x;
-@@ -1086,6 +1464,8 @@ void DaliChannel::setDimmState(uint8_t value, bool isDimmCommand, bool isLastCom
+@@ -1086,6 +1470,8 @@ void DaliChannel::setDimmState(uint8_t value, bool isDimmCommand, bool isLastCom
          currentStep = value;
      }
  
@@ -1214,7 +1228,7 @@ index d041d9c..58f3c13 100644
      // raw DPT 5.001 byte: full resolution and a lamp that is on is never reported as 0%
      uint8_t raw = DaliHelper::arcToDpt5(value);
  
-@@ -1135,6 +1515,12 @@ void DaliChannel::updateCurrentDimmValue()
+@@ -1135,6 +1521,12 @@ void DaliChannel::updateCurrentDimmValue()
  
          case DimmType::Color:
          {
@@ -1227,7 +1241,7 @@ index d041d9c..58f3c13 100644
              uint32_t value = currentColor[2];
              value |= currentColor[1] << 8;
              value |= currentColor[0] << 16;
-@@ -1156,6 +1542,8 @@ void DaliChannel::updateCurrentDimmValue()
+@@ -1156,6 +1548,8 @@ void DaliChannel::updateCurrentDimmValue()
              break;
          }
      }
@@ -1236,7 +1250,7 @@ index d041d9c..58f3c13 100644
  }
  
  void DaliChannel::setOnValue(uint8_t value)
-@@ -1176,6 +1564,10 @@ void DaliChannel::setGroups(uint16_t groupBits, DaliChannel* groups)
+@@ -1176,6 +1570,10 @@ void DaliChannel::setGroups(uint16_t groupBits, DaliChannel* groups)
              if((groupBits >> i) & 1)
              {
                  groups[i].setDimmRef(_channelIndex);
@@ -1247,7 +1261,7 @@ index d041d9c..58f3c13 100644
              }
          }
      }
-@@ -1196,6 +1588,66 @@ void DaliChannel::setMembers(DaliChannel* channels)
+@@ -1196,6 +1594,66 @@ void DaliChannel::setMembers(DaliChannel* channels)
          _members = channels;
  }
  
@@ -1314,7 +1328,7 @@ index d041d9c..58f3c13 100644
  void DaliChannel::setGroupState(uint16_t group, bool state)
  {
      if (!_isConfigured)
-@@ -1204,6 +1656,9 @@ void DaliChannel::setGroupState(uint16_t group, bool state)
+@@ -1204,6 +1662,9 @@ void DaliChannel::setGroupState(uint16_t group, bool state)
      {
          syncCurrentState(state);
          setSwitchState(state, false);
@@ -1324,7 +1338,7 @@ index d041d9c..58f3c13 100644
      }
  }
  
-@@ -1212,7 +1667,12 @@ void DaliChannel::setGroupState(uint16_t group, uint8_t value)
+@@ -1212,7 +1673,12 @@ void DaliChannel::setGroupState(uint16_t group, uint8_t value)
      if (!_isConfigured)
          return;
      if (group == AllGroups || _groups & (1 << group))
