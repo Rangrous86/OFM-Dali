@@ -135,6 +135,9 @@ void DaliChannel::loop1()
 // 7. Lock: common lock of all channel types (level only, the driver keeps its color); a pending window is executed
 //    first, like a command that reached a DT6 channel before the lock (with a lock level: one fade with it).
 // 8. Staircase: not available with RGBW (ETS shows an error), isRgbw() is false for a staircase channel.
+// 9. Relative dimming: the first UP/DOWN aborts a color fade that is still running (also a pending window that is
+//    sent at the start of dimming) and does not take over the temporary color. After every relative dimming the
+//    stored color is sent again with ACTIVATE, right before the final level query (loopDimming).
 // ---------------------------------------------------------------------------------------------------------
 bool DaliChannel::isRgbw()
 {
@@ -289,6 +292,9 @@ void DaliChannel::loopDimming()
         if (_dimmFinalQuery && _queryId == 0 && millis() - _dimmLast > DimmInterval)
         {
             _dimmFinalQuery = false;
+            // RGBW: UP/DOWN cut off a color fade that was still running, send the color again (concept point 9)
+            if (isRgbw() && !RgbwHelper::isOff(currentColor))
+                sendColor(true);
             queryActualLevel();
         }
         return;
