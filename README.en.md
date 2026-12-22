@@ -6,10 +6,10 @@ This fork extends the OpenKNX DALI gateway (`OFM-Dali`, device `GW-REG1-Dali`) w
 
 | | |
 |---|---|
-| **Version** | `rgbw-v2`: PR state after the review of 22 Dec 2026, commit `06796c1` (code `f87a4f7`), branch `rgbw-v2` of this fork |
+| **Version** | `rgbw-v2`: PR state after the review of 22 Dec 2026, commit `6ee8b33`, branch `rgbw-v2` of this fork |
 | **Base** | `OpenKNX/OFM-Dali`, branch `v1dev`, commit `493201d` |
 | **ETS application** | The version number is set by the device project `GW-REG1-Dali`; it is not part of this PR. Tested with a locally generated 0.14 (`ReplacesVersions` up to 0.13). The official release is 0.12; a device on 0.12 can be updated directly. |
-| **Tested** | 20–22 Dec 2026 on the RP2040 gateway (`GW-REG1-Dali`, tests RP1–RP10) and on the ESP32 gateway (REG1-LAN-TP-Dali, tests ES1–ES5) with five DA4-M as RGBW, RGB, Tc and DT6: single gear, groups (also mixed), lock, group color passed on to the members, HCL. All passed ([test log, section 9, German](doc/RGBW-Testprotokoll.md#9-überarbeitung-nach-dem-review-rgbw-v2-und-hardwaretest-rp2040esp32)). The tests of the first PR state from November are in sections 1–8 of the test log. |
+| **Tested** | 20–22 Dec 2026 on the RP2040 gateway (`GW-REG1-Dali`, tests RP1–RP10) and on the ESP32 gateway (REG1-LAN-TP-Dali, tests ES1–ES7) with five DA4-M as RGBW, RGB, Tc and DT6: single gear, groups (also mixed), lock, relative dimming, group color passed on to the members, *Broadcast RGBW*, brightness from the RGBW value, HCL (on TW). All passed, some after corrections ([test log, section 9, German](doc/RGBW-Testprotokoll.md#9-überarbeitung-nach-dem-review-rgbw-v2-und-hardwaretest-rp2040esp32)). The tests of the first PR state from November are in sections 1–8 of the test log. |
 | **Unchanged** | the color types HSV, RGB, TW and xyY and all other channel types, except the changes listed in section 3 |
 
 ## Contents
@@ -60,8 +60,8 @@ Whether values below 100 % change the brightness depends on the parameter *Helli
 | **Brightness with RGBW** (parameter) | *Via object "Dimmen absolut"* (default: color = mix only) or *From the RGBW value* (largest channel = brightness, for clients with only one object). |
 | **One command for color and brightness** | Telegrams within 80 ms (collection window) are sent together. Home Assistant sends color and brightness about 20 ms apart; the luminaire fades in one go. |
 | **Groups set the whole state** | Every group command to a lit group carries color **and** level; members that were changed individually return to the group state. |
-| **Group color passed on to the members** (all color types) | After a color command to a group, the members with the **same** color type take over the color and report it in their color status (RGBW, RGB/HSV with the single status objects, TW also from HCL). Nothing is converted. Members with a different color type are reported by the gateway in the log at start; in the ETS a context help at the color type of the group explains the behaviour. |
-| **Color after relative dimming** | `UP`/`DOWN` abort a running color change. After every relative dimming the gateway therefore sends the stored color once more (`ACTIVATE`); a color change right before dimming appears when the button is released. Addition to the relative dimming of `v1dev`, with the solution from the first PR state (B25). |
+| **Group color passed on to the members** (all color types) | After a color command to a group, the members with the **same** color type take over the color and report it in their color status (RGBW, RGB/HSV with the single status objects, TW also from HCL). With RGBW this also applies when the group sends its color along with *on*, *Dimmen absolut* or *Dimmen relativ*. Nothing is converted. Members with a different color type are reported by the gateway in the log at start; in the ETS a context help at the color type of the group explains the behaviour. |
+| **Color after relative dimming** | `UP`/`DOWN` abort a running color change. After relative dimming the gateway therefore sends the stored color once more (`ACTIVATE`); a color change right before dimming appears when the button is released. It does not send it if the driver last got its color from a scene or from *Broadcast RGBW*; if a new command follows at once, the color goes along with it, or is dropped with *off*. Addition to the relative dimming of `v1dev`, with the solution from the first PR state (B25). |
 | **Lock with RGBW** | Common lock as for all channel types: it acts on the brightness, the color stays in the driver. A color that is still in the collection window shortly before the lock command is still executed; together with a lock value in one fade. |
 | **Broadcast – color RGBW** (new module object) | Color and level to all luminaires in one command, without status and without changing the stored state, e.g. for an alarm or flashing light. |
 | **HCL with RGBW** | HCL brightness at switch-on and with the lamp on goes through the collection window (one fade with the color, status updated); the HCL color temperature is skipped for RGBW. Order of the values in section 5. Tested in the first PR state (H1–H5); tested with `rgbw-v2`: HCL on a TW group, passed on to the member (RP10, ES5). |
@@ -73,6 +73,7 @@ Whether values below 100 % change the brightness depends on the parameter *Helli
 
 - The start values for "switch on with last value" are DALI levels for 100 % and 10 % (before: the numbers 100 and 10, i.e. ≈ 1.5 % and 0.1 %).
 - *Rot/Grün/Blau absolut* (red/green/blue absolute) now sets *RGB Farbe Status* and the respective single status, like *RGB Farbe*. Before, the status objects stayed unchanged and a visualisation showed the old color.
+- If a new command (*on*, *off*, *Dimmen absolut*, lock, group, *Broadcast switch*) follows right after relative dimming, the pending level query is dropped. Before, the driver answered from the middle of the new fade and the status stayed e.g. at "on, 15 %" although the lamp was off (finding G35).
 - Group color passed on to the members with the same color type (section 2), with a warning in the log and a context help in the ETS.
 - ETS: typo "Einschalten bei rlativ" in the group fixed. Display only: single EVG and group show the blocks the same way, in the order *Farbe* (color), *Treppenlicht* (staircase), *Sperre* (lock); the single EVG says *Verhalten bei Sperre* like the group (before *Sperren*).
 
@@ -179,7 +180,7 @@ Without `brightness_address` Home Assistant only sends the color object; then se
 | Brightness only, lamp on | single gear: level, the color stays. Group: group color + level | dim % |
 | Color + brightness within 80 ms | one command, one fade | both |
 | Color to a group | as above; the members with the same color type take over the color | color status of the group and of these members |
-| *Dimmen relativ* | as in `v1dev` (`UP`/`DOWN`, level query at every step and at the end; *brighter* from "off" starts at the minimum, *darker* down to the minimum switches off). A pending collection window is sent first; before the query at the end the stored color once more with `ACTIVATE` (B25) | switch on immediately, dim % at the end |
+| *Dimmen relativ* | as in `v1dev` (`UP`/`DOWN`, level query at every step and at the end; *brighter* from "off" starts at the minimum, *darker* down to the minimum switches off). A pending collection window is sent first; before the query at the end the stored color once more with `ACTIVATE` (B25), except after a scene or *Broadcast RGBW*. A new command right afterwards replaces the query and the repeated color | switch on immediately, dim % at the end |
 | Scene | unchanged: the driver recalls its stored scene; a pending collection window is dropped | not updated |
 | HCL (active, auto mode) | *on*: HCL level with the stored color in one fade. Tracking with the lamp on (*HCL anwenden* = "also when switched on") like *Dimmen absolut*. Color temperature skipped. HCL does not respect the lock (finding G24, all channel types) | dim %, like *Dimmen absolut* |
 | Staircase light | not allowed with RGBW (error in the ETS); such a channel runs as in the original code without RGBW handling | as in the original code |
@@ -202,7 +203,7 @@ So *on* always takes the switch-on value (HCL, otherwise day/night), as for all 
 
 - **Overlapping groups:** if a driver is in several groups, the last command wins. The single channels follow switching and level of the group (`v1dev`) and, with the same color type, also its color; the status objects of the **other** groups are not updated. To bring several groups to the same state, send the matching command to each group.
 - **Groups always get the complete color:** channels without a valid bit become 0 for groups.
-\1
+- **Single gear:** two separate commands (more than 80 ms apart) can abort each other's fade. To change color and brightness together, send both within 80 ms.
 - **Color right before relative dimming:** if *Dimmen relativ* arrives shortly after a color (e.g. a push button right after the color change), the lamp first dims in the old color and fades to the new one after the button is released (B25).
 - **Switching on with a new color from "off":** the color fades from the color stored in the driver; at a low level a mixed color is briefly visible (as specified by the standard). Without a mixed color: send the new color first while the lamp is off, then switch on.
 - **After a restart of the gateway** the color is unknown until the first color telegram (on/off and level are read from the driver). Until then, switching on sends the level only.
@@ -210,7 +211,7 @@ So *on* always takes the switch-on value (HCL, otherwise day/night), as for all 
 - **Scenes:** unchanged from the original code, the driver recalls level and color itself; not tested with RGBW. Scene color via configuration transfer has no white; store scenes in the driver with level **and** color. A pending collection window is dropped when a scene is recalled.
 - **HCL:** adapted in `v15` (color temperature skipped for RGBW, brightness through the collection window, priority over day/night) and tested in the first PR state (H1–H5); with `rgbw-v2` only tested on a TW group (RP10, ES5). HCL does not respect the lock (G24, all channel types); the former RGBW fix (H6) was dropped with the own lock branch. Not tested: curve "Zeittabelle" (time table). The HCL color temperature has no effect on RGBW. HCL needs a valid time and the location, otherwise the log shows `Ungueltige Sonnenstandsdaten` every minute. Original code, all channel types: after *manual* → *auto*, the first *on* uses the HCL value from the switch to *manual* until the next full minute (G23 in the [findings, German](doc/RGBW-Befunde-Ausgangscode.md)).
 - **Staircase light:** RGBW is not allowed with staircase light, the ETS shows an error. Such a channel runs as in the original code without RGBW handling. Staircase light with RGBW may follow later if needed (section 10, ideas).
-\1, on two gateways (RP2040 and ESP32). The driver must support automatic activation (DT8, on by default; check with `aastat`).
+- **Drivers:** tested with the DA4-M (RGBW mode) only, on two gateways (RP2040 and ESP32). The driver must support automatic activation (DT8, on by default; check with `aastat`).
 - **Func button on the device** (*Alle Ein/Aus/Umschalten*, all on/off/toggle: `RECALL MAX`/`OFF`) without RGBW handling, as in the original code; state and status are not updated (G13 in the [findings, German](doc/RGBW-Befunde-Ausgangscode.md)).
 
 ## 7. Installation
@@ -338,7 +339,11 @@ Each test: first describe what is sent and what counts as passed; then send. Res
 | RP9 | G2 (TW) | **passed** |
 | RP10 | G2 with HCL | **passed** |
 | ES1–ES5 | Short test on the ESP32 (like RP2, RP5b, RP6, RP8, RP10) | **passed** |
-| ES6a–e | Color right before relative dimming (single gear and group, *brighter*/*darker*, counter-test) | **passed** (after restoring B25) |
+| ES6a–e | Color right before relative dimming (single gear and group, *brighter*/*darker*, counter-test) | **passed** (after restoring B25; ES6a and ES6c repeated with the final state) |
+| ES7a, ES7a2 | Member recolored on its own, then G0 *Dimmen absolut* or *relativ* without a color: color status of the member | **passed** (after a correction) |
+| ES7b | *Off* right after relative dimming: lamp and status | **passed** (after two corrections) |
+| ES7c | *Broadcast RGBW*, then relative dimming: the color stays | **passed** (after a correction) |
+| ES7d | *Brightness from the RGBW value* on G0: red 100 %, blue 50 %, *Dimmen absolut* 25 % | **passed** |
 
 The tests of the first PR state (November 2026: single gear, groups, broadcast, lock, driver power loss, restart, day/night, HCL) are in sections 1–8 of the test log.
 
@@ -359,12 +364,13 @@ g++ -std=c++11 -Wall -Isrc test/test_rgbw_helper.cpp -o /tmp/test_rgbw && /tmp/t
 
 **If RGBW does not work as described** (e.g. color and brightness do not come in one fade): first `aastat`, if *OFF* then `aaon`.
 
-Important log lines: `Got RGBW: R G B W (valid X)`, `Send RGBW: R G B W` (with the addition `(temporary, activated by the following DAPC)` if a `DAPC` follows), `RGBW: level N with temporary color (one fade)`, `RGBW: level N`, `RGBW: group color with the group level N (one fade)`, `RGBW: color (ACTIVATE)`, `RGBW: color for a switched-off channel, lamp stays off (ACTIVATE)`, `RGBW: off`, `RGBW: all channels 0 -> switching off`, `RGBW: brightness from the color value: N %, level N`, `RGBW: color temperature skipped (N K)`, `Broadcast RGBW: …`. At start, if an EVG has a different color type than its group: `Group N: color type of this EVG differs from the group, the group color is not tracked here` (warning). After relative dimming a `Send RGBW` without addition comes before the final query (B25).
+Important log lines: `Got RGBW: R G B W (valid X)`, `Send RGBW: R G B W` (with the addition `(temporary, activated by the following DAPC)` if a `DAPC` follows), `RGBW: level N with temporary color (one fade)`, `RGBW: level N`, `RGBW: group color with the group level N (one fade)`, `RGBW: color (ACTIVATE)`, `RGBW: color for a switched-off channel, lamp stays off (ACTIVATE)`, `RGBW: off`, `RGBW: all channels 0 -> switching off`, `RGBW: brightness from the color value: N %, level N`, `RGBW: color temperature skipped (N K)`, `Broadcast RGBW: …`. At start, if an EVG has a different color type than its group: `Group N: color type of this EVG differs from the group, the group color is not tracked here` (warning). After relative dimming a `Send RGBW` without addition comes before the final query (B25) if the color is sent again.
 
 ## 10. Open points
 
 **Open:**
-- Regression of the other color types and channel types on hardware: RGB, TW (Tc) and DT6 are checked (RP2–RP10, ES1–ES6); HSV and xyY only from the code.
+- Regression of the other color types and channel types on hardware: RGB, TW (Tc) and DT6 are checked (RP2–RP10, ES1–ES7); HSV and xyY only from the code.
+- HCL brightness on RGBW is only tested in the first PR state (H1–H5); with `rgbw-v2` only HCL on TW.
 - Test scenes with color (KNX scenes and scenes stored in the driver) with RGBW.
 - Rework scenes in general: today DALI scenes are passed through 1:1; after a scene the gateway does not know the values recalled, all status objects keep their old value. Affects all channel types, so not part of this extension (proposal F4 in the [findings, German](doc/RGBW-Befunde-Ausgangscode.md)).
 - Drivers other than the DA4-M. Whether other RGBW drivers also expect the white via `SET TEMPORARY WAF DIMLEVEL` (236) is not checked (B8).
@@ -429,14 +435,14 @@ All in German:
 |---|---|---|
 | B1–B30 | findings about the DA4-M driver | [test log](doc/RGBW-Testprotokoll.md), section 2 |
 | C1–C5 | possible code changes after the first test round (decided 20 Nov) | test log, section 4 |
-| G1–G34 | findings in the original code and in the DALI library | [findings](doc/RGBW-Befunde-Ausgangscode.md) |
-\g<1>6 |
-\1findings, G4 (fixed in `v1dev`; description in the first version, fork state `838280e`) |
+| G1–G35 | findings in the original code and in the DALI library | [findings](doc/RGBW-Befunde-Ausgangscode.md) |
+| F1–F4 | proposals for the original code | findings, section 6 |
+| S1–S4 | lock errors in the original code (part of G4) | findings, G4 (fixed in `v1dev`; description in the first version, fork state `838280e`) |
 | Plan Punkt 1–12 (plan item) | rework after the first test round (`v14`) | test log, section 4 |
 | Phase 0–8 (e.g. 3.9) | steps of the `v13` test sequence | test log, section 4 |
 | Testfall 1–14 (test case) | basic test since `v6` | test log, section 5 |
-\1test log, section 4 |
-| RP1–RP10, ES1–ES6 | hardware test after the review, RP2040 and ESP32 gateway | section 8.2, test log section 9 |
-\1test log, section 4 |
+| E, GR, BC, SP, AU, R | tests single EVG, groups, broadcast, lock, driver failure, restart | test log, section 4 |
+| RP1–RP10, ES1–ES7 | hardware test after the review, RP2040 and ESP32 gateway | section 8.2, test log section 9 |
+| N, H | tests day/night and HCL (from `v15`) | test log, section 4 |
 | KR, KT, T | corrections B27/B28 (21 Nov), short test of the PR state (23 Nov), final test without diagnostics T1/T2 (21 Nov) | test log, section 4 |
 | SL, SH, HC | older tests: slider mode direct or via Home Assistant, HCL (`v11`/`v12`) | test log, section 3 |

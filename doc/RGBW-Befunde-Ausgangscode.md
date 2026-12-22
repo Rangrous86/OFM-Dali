@@ -4,7 +4,7 @@
 
 - **Stand dieser Fassung:** am 22.12.2026 gegen `OpenKNX/OFM-Dali` `v1dev`, Commit `493201d`, und den PR-Stand `rgbw-v2` geprüft. Inzwischen in `v1dev` behobene Punkte stehen kurz in Abschnitt 2, im RGBW-PR behobene in Abschnitt 3. Die erste Fassung (Basis `a120578`) steht im Fork-Stand [`838280e`](https://github.com/Rangrous86/OFM-Dali/blob/838280eca557df94751789d740f3f65e811e387e/doc/RGBW-Befunde-Ausgangscode.md).
 - Gefunden durch Code-Durchsicht (ab 18.11.2026), Hardware-Tests mit zwei DA4-M (RGBW) am `GW-REG1-Dali` (19.–23.11.2026) und den Hardwaretest nach dem Review (20.–22.12.2026, RP2040- und ESP32-Gateway, DA4-M als RGBW, RGB, Tc und DT6; [Testprotokoll, Abschnitt 9](RGBW-Testprotokoll.md#9-überarbeitung-nach-dem-review-rgbw-v2-und-hardwaretest-rp2040esp32)). Befunde zu anderen Treibertypen ohne Test sind aus dem Code abgeleitet.
-- Die Nummern G1–G25 und F1–F4 sind dieselben wie im [Testprotokoll](RGBW-Testprotokoll.md); G26–G34 stammen aus dem Hardwaretest und der Code-Durchsicht nach dem Review. Begriffe und Kürzel: [README, Abschnitt 12](../README.md#12-begriffe-und-kürzel).
+- Die Nummern G1–G25 und F1–F4 sind dieselben wie im [Testprotokoll](RGBW-Testprotokoll.md); G26–G35 stammen aus dem Hardwaretest und der Code-Durchsicht nach dem Review. Begriffe und Kürzel: [README, Abschnitt 12](../README.md#12-begriffe-und-kürzel).
 - Orte sind als Funktionsnamen angegeben; Zeilenangaben in älteren Texten beziehen sich auf `a120578`.
 
 ## Übersicht
@@ -13,7 +13,7 @@
 |---|---|
 | Bibliothek `OpenKNX/dali` | G1, G2 |
 | In `v1dev` inzwischen behoben | G3 (Pegel/Schalten), G4, G5, G7, G10, G14 (Umrechnung), G21 |
-| Im RGBW-PR behoben (alle Kanaltypen) | G3 (Farbe, nur gleicher Farbtyp), G28, G30 |
+| Im RGBW-PR behoben (alle Kanaltypen) | G3 (Farbe, nur gleicher Farbtyp), G28, G30, G35 |
 | Fehler im Ausgangscode, offen | G6, G8, G9, G11, G12, G13, G16, G22, G23, G24, G25, G26, G29 |
 | Nur Log, Warnungen, Hinweise | G15, G17, G18, G19, G27, G31, G32, G33, G34 |
 | Ideen und Vorschläge | G20, F1, F2, F3, F4 |
@@ -97,6 +97,15 @@ Diese Punkte sind im PR-Stand `rgbw-v2` korrigiert und in der PR-Beschreibung ge
 
 - **Wo:** `src/DaliModule.group.templ.xml`, Parameter *Einschalten bei relativ* der Gruppe.
 - **Im PR:** korrigiert (`cc48c50`). Wird in der ETS erst mit einer neu erzeugten Applikation sichtbar.
+
+### G35 – Falscher Status, wenn direkt nach dem relativen Dimmen ein neuer Befehl kommt
+
+- **Wo:** `DaliChannel::loopDimming` (Endabfrage), `loopQueryLevel`, `setDimmState`, `setGroupState`.
+- **Was war:** Etwa 200 ms nach dem letzten `UP`/`DOWN` fragt das Gateway den Endpegel ab (`_dimmFinalQuery`). Kommt vorher ein neuer Befehl (*Aus*, *Ein*, *Dimmen absolut*, Sperre), blieb die Abfrage bestehen.
+- **Folge:** Der Treiber antwortet mit einem Pegel mitten aus dem neuen Fade. Der Status meldet z. B. „Ein, 15 %“ und bleibt so stehen, obwohl die Lampe aus ist. Bei RGBW war das Zeitfenster rund 0,35 s größer, weil vor der Abfrage die Farbe gesendet wird.
+- **Betrifft:** alle Kanaltypen, Einzel-EVG und Gruppen. Am Gerät mit RGBW gezeigt (ES7b, 22.12.); für DT6 aus dem Code und im Nachbau am PC.
+- **Im PR:** Ein neuer Pegelbefehl verwirft die Endabfrage, eine Antwort, die schon unterwegs ist, wird ignoriert (`dropLevelQuery()`); die regelmäßige Abfrage wartet, bis die Endabfrage durch ist (`6ee8b33`), getestet ES7b.
+- **Nicht abgedeckt:** eine Szene direkt nach dem Dimmen; dort kennt das Gateway den neuen Pegel nicht (F4).
 
 ## 4. Fehler im Ausgangscode, offen
 
