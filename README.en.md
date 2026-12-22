@@ -412,29 +412,31 @@ All in German:
 
 | Term | Meaning |
 |---|---|
-| Original code | State of `OpenKNX/OFM-Dali`, branch `v1dev`, commit `a120578`, on which this extension is based. |
+| Original code | State of `OpenKNX/OFM-Dali`, branch `v1dev`, commit `493201d`, on which this state is based (the first PR state was based on `a120578`). |
 | DPT 251.600 | KNX datapoint type "RGBW": four values (R, G, B, W) with one validity bit each, 6 bytes. |
 | Validity bits | Say which of the four color values in the telegram apply (byte 5, section 1). |
 | Collection window | Time (default 80 ms, `aawin`) the gateway waits after a color or brightness telegram for the second one, to send both as **one** command. |
 | Helligkeit bei RGBW (brightness with RGBW) | Parameter: *via object "Dimmen absolut"* (color = mix only) or *from the RGBW value* (largest channel = brightness, called "slider mode" in the test log). |
-| Stored state | On/off, level and color the gateway keeps per channel and group; basis for *Broadcast – back* and for unlocking with "restore". |
+| Stored state | On/off, level and color the gateway keeps per channel and group; basis for the status objects, for switching on with the stored color and for a group color to a lit group. |
 | HCL, auto/manual | Human Centric Lighting: brightness (and color temperature) following a daily curve. *Auto* = the curve adjusts, *Manu* (manual) = overridden by hand. |
 | Switch-on value day/night | Level at switch-on, depending on the *Tag/Nacht* (day/night) object; 0 = last dim value. |
-| `v6` … `v15b` | Development states of the firmware (test log, section 1). |
+| `v6` … `v15b` | Development states up to the first PR state (test log, section 1). |
+| `rgbw-v2` | State after the review, rebuilt on `v1dev` `493201d` (test log, section 9). |
 
 **Abbreviations in the documents** (documents in German)
 
 | Abbreviation | Meaning | Where |
 |---|---|---|
-| B1–B29 | findings about the DA4-M driver | [test log](doc/RGBW-Testprotokoll.md), section 2 |
+| B1–B30 | findings about the DA4-M driver | [test log](doc/RGBW-Testprotokoll.md), section 2 |
 | C1–C5 | possible code changes after the first test round (decided 20 Nov) | test log, section 4 |
-| G1–G24 | findings in the original code and in the DALI library | [findings](doc/RGBW-Befunde-Ausgangscode.md) |
-| F1–F4 | proposals for the original code | findings, section 5 |
-| S1–S4 | lock errors in the original code (part of G4) | findings, G4 |
+| G1–G34 | findings in the original code and in the DALI library | [findings](doc/RGBW-Befunde-Ausgangscode.md) |
+\g<1>6 |
+\1findings, G4 (fixed in `v1dev`; description in the first version, fork state `838280e`) |
 | Plan Punkt 1–12 (plan item) | rework after the first test round (`v14`) | test log, section 4 |
 | Phase 0–8 (e.g. 3.9) | steps of the `v13` test sequence | test log, section 4 |
 | Testfall 1–14 (test case) | basic test since `v6` | test log, section 5 |
-| E, GR, BC, SP, AU, R | tests single EVG, groups, broadcast, lock, driver failure, restart | section 8.2, test log |
-| N, H | tests day/night and HCL (from `v15`) | section 8.2, test log |
+\1test log, section 4 |
+| RP1–RP10, ES1–ES6 | hardware test after the review, RP2040 and ESP32 gateway | section 8.2, test log section 9 |
+\1test log, section 4 |
 | KR, KT, T | corrections B27/B28 (21 Nov), short test of the PR state (23 Nov), final test without diagnostics T1/T2 (21 Nov) | test log, section 4 |
 | SL, SH, HC | older tests: slider mode direct or via Home Assistant, HCL (`v11`/`v12`) | test log, section 3 |

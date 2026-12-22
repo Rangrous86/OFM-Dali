@@ -410,29 +410,31 @@ Wichtige Logzeilen: `Got RGBW: R G B W (valid X)`, `Send RGBW: R G B W` (mit dem
 
 | Begriff | Bedeutung |
 |---|---|
-| Ausgangscode | Stand von `OpenKNX/OFM-Dali`, Branch `v1dev`, Commit `a120578`, auf dem diese Erweiterung aufbaut. |
+| Ausgangscode | Stand von `OpenKNX/OFM-Dali`, Branch `v1dev`, Commit `493201d`, auf dem dieser Stand aufbaut (der erste PR-Stand baute auf `a120578` auf). |
 | DPT 251.600 | KNX-Datentyp „RGBW“: vier Werte (R, G, B, W) mit je einem Gültigkeitsbit, 6 Byte. |
 | Gültigkeitsbits | Geben an, welche der vier Farbwerte im Telegramm gelten (Byte 5, Abschnitt 1). |
 | Sammelfenster | Zeit (Standard 80 ms, `aawin`), die das Gateway nach einem Farb- oder Helligkeitstelegramm auf das zweite wartet, um beides als **einen** Befehl zu senden. |
 | Helligkeit bei RGBW | Parameter: *Über Objekt „Dimmen absolut“* (Farbe = nur Mischung) oder *Aus dem RGBW-Wert* (größter Kanal = Helligkeit, im Testprotokoll „Slider-Modus“). |
-| Gespeicherter Zustand | Ein/Aus, Pegel und Farbe, die das Gateway je Kanal und Gruppe führt; Grundlage für *Broadcast – Zurück* und das Entsperren mit „wiederherstellen“. |
+| Gespeicherter Zustand | Ein/Aus, Pegel und Farbe, die das Gateway je Kanal und Gruppe führt; Grundlage für die Status-Objekte, für das Einschalten mit der gespeicherten Farbe und für eine Gruppenfarbe bei brennender Gruppe. |
 | HCL, Auto/Manu | Human Centric Lighting: Helligkeit (und Farbtemperatur) nach einer Tageskurve. *Auto* = die Kurve stellt nach, *Manu* = von Hand übersteuert. |
 | Einschaltwert Tag/Nacht | Pegel beim Einschalten, abhängig vom Objekt *Tag/Nacht*; 0 = letzter Dimmwert. |
-| `v6` … `v15b` | Entwicklungsstände der Firmware (Testprotokoll, Abschnitt 1). |
+| `v6` … `v15b` | Entwicklungsstände bis zum ersten PR-Stand (Testprotokoll, Abschnitt 1). |
+| `rgbw-v2` | Stand nach dem Review, auf `v1dev` `493201d` neu aufgesetzt (Testprotokoll, Abschnitt 9). |
 
 **Kürzel in den Dokumenten**
 
 | Kürzel | Bedeutung | Wo |
 |---|---|---|
-| B1–B29 | Befunde zum Treiber DA4-M | [Testprotokoll](doc/RGBW-Testprotokoll.md), Abschnitt 2 |
+| B1–B30 | Befunde zum Treiber DA4-M | [Testprotokoll](doc/RGBW-Testprotokoll.md), Abschnitt 2 |
 | C1–C5 | mögliche Code-Änderungen nach der ersten Testrunde (entschieden 20.11.) | Testprotokoll, Abschnitt 4 |
-| G1–G24 | Befunde im Ausgangscode und in der DALI-Bibliothek | [Befunde](doc/RGBW-Befunde-Ausgangscode.md) |
-| F1–F4 | Vorschläge zum Ausgangscode | Befunde, Abschnitt 5 |
-| S1–S4 | Fehler der Sperre im Ausgangscode (Teil von G4) | Befunde, G4 |
+| G1–G34 | Befunde im Ausgangscode und in der DALI-Bibliothek | [Befunde](doc/RGBW-Befunde-Ausgangscode.md) |
+\g<1>6 |
+\1Befunde, G4 (in `v1dev` behoben; Beschreibung in der ersten Fassung, Fork-Stand `838280e`) |
 | Plan Punkt 1–12 | Umbau nach der ersten Testrunde (`v14`) | Testprotokoll, Abschnitt 4 |
 | Phase 0–8 (z. B. 3.9) | Schritte des Testablaufs `v13` | Testprotokoll, Abschnitt 4 |
 | Testfall 1–14 | Grundtest seit `v6` | Testprotokoll, Abschnitt 5 |
-| E, GR, BC, SP, AU, R | Tests Einzel-EVG, Gruppen, Broadcast, Sperre, Ausfall des Treibers, Neustart | Abschnitt 8.2, Testprotokoll |
-| N, H | Tests Tag/Nacht und HCL (ab `v15`) | Abschnitt 8.2, Testprotokoll |
+\1Testprotokoll, Abschnitt 4 |
+| RP1–RP10, ES1–ES6 | Hardwaretest nach dem Review, RP2040- bzw. ESP32-Gateway | Abschnitt 8.2, Testprotokoll Abschnitt 9 |
+\1Testprotokoll, Abschnitt 4 |
 | KR, KT, T | Korrekturen B27/B28 (21.11.), Kurztest PR-Stand (23.11.), Schlusstest ohne Diagnose T1/T2 (21.11.) | Testprotokoll, Abschnitt 4 |
 | SL, SH, HC | ältere Tests: Slider-Modus direkt bzw. über Home Assistant, HCL (`v11`/`v12`) | Testprotokoll, Abschnitt 3 |
