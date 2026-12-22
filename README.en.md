@@ -215,7 +215,7 @@ So *on* always takes the switch-on value (HCL, otherwise day/night), as for all 
 
 ## 7. Installation
 
-**Requirements:** Windows with Git, VS Code + PlatformIO, ETS, OpenKNXproducer ≥ 3.11.6. Hardware `GW-REG1-Dali` (RP2040), DALI power supply, DT8 RGBW driver (e.g. DA4-M, switch set to *RGBW*).
+**Requirements:** Windows with Git, VS Code + PlatformIO, ETS, OpenKNXproducer ≥ 3.11.6. Hardware `GW-REG1-Dali` (RP2040) or REG1-LAN-TP-Dali (ESP32), DALI power supply, DT8 RGBW driver (e.g. DA4-M, switch set to *RGBW*).
 
 **1. Set up the firmware project with this fork**
 
@@ -228,19 +228,21 @@ restore/Restore-Dependencies.ps1
 cd ../OFM-Dali
 git remote add rgbw https://github.com/Rangrous86/OFM-Dali.git
 git fetch rgbw
-git checkout -B v1dev rgbw/v1dev
+git checkout -B rgbw-v2 rgbw/rgbw-v2
 ```
 
-`lib/OFM-Dali` in the firmware project is a link to this folder. Updates: `git pull rgbw v1dev` in the `OFM-Dali` folder.
+`lib/OFM-Dali` in the firmware project is a link to this folder. Updates: `git pull rgbw rgbw-v2` in the `OFM-Dali` folder. (`v1dev` in the fork is the first PR state from November and stays unchanged.)
 
 **2. Set the version and generate the ETS application**
 
 In `GW-REG1-Dali/src/DaliGateway.xml`:
 
 ```xml
-ApplicationVersion="0.13.0"
-ReplacesVersions="0.0 0.10 0.11 0.12"
+ApplicationVersion="0.14.0"
+ReplacesVersions="0.0 0.10 0.11 0.12 0.13"
 ```
+
+In the same file, set the check `op:verify … ModuleVersion` for `OFM-Dali` to the version in `OFM-Dali/library.json` (currently `0.13`), otherwise the producer stops.
 
 ```powershell
 cd ..\GW-REG1-Dali
@@ -261,9 +263,17 @@ Put the gateway into the bootloader (BOOTSEL button or console command `bootload
 Get-Volume | Where-Object FileSystemLabel -eq 'RPI-RP2'
 ```
 
+ESP32 (REG1-LAN-TP-Dali): build and upload via USB in one step (`COMx` = serial port of the gateway):
+
+```powershell
+& "$HOME\.platformio\penv\Scripts\platformio.exe" run -e develop_REG1_LAN_TP_DALI -t upload --upload-port COMx
+```
+
+The first build may stop with a missing `file_index_html.h`; the second one runs through (G31 in the [findings, German](doc/RGBW-Befunde-Ausgangscode.md)).
+
 **4. ETS**
 
-Import `DaliGateway.knxprod`. Update a device on 0.12, otherwise insert it again. Set the parameters (section 4), download. Until the download the LEDs blink if the configuration does not match the version.
+Import `DaliGateway.knxprod`. Update a device on 0.12 or 0.13, otherwise insert it again. Set the parameters (section 4), download. Until the download the LEDs blink if the configuration does not match the version.
 
 **Check:** console (115200 baud, start it from the project folder):
 
@@ -271,7 +281,9 @@ Import `DaliGateway.knxprod`. Update a device on 0.12, otherwise insert it again
 & "$HOME\.platformio\penv\Scripts\platformio.exe" device monitor --environment develop_REG1_USB_V1
 ```
 
-`i` shows *Firmware Version 0.13.0* and *Configured*; `aastat` shows *automatic activation ON* for every RGBW channel.
+For the ESP32: `device monitor --environment develop_REG1_LAN_TP_DALI --port COMx`.
+
+`i` shows the firmware version and *Configured*; `aastat` shows *automatic activation ON* for every RGBW channel.
 
 ## 8. Test
 

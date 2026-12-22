@@ -215,7 +215,7 @@ Ohne `brightness_address` schickt Home Assistant nur das Farbobjekt; dafür *Hel
 
 ## 7. Installation
 
-**Voraussetzungen:** Windows mit Git, VS Code + PlatformIO, ETS, OpenKNXproducer ≥ 3.11.6. Hardware `GW-REG1-Dali` (RP2040), DALI-Netzteil, DT8-RGBW-Treiber (z. B. DA4-M, Schalter auf *RGBW*).
+**Voraussetzungen:** Windows mit Git, VS Code + PlatformIO, ETS, OpenKNXproducer ≥ 3.11.6. Hardware `GW-REG1-Dali` (RP2040) oder REG1-LAN-TP-Dali (ESP32), DALI-Netzteil, DT8-RGBW-Treiber (z. B. DA4-M, Schalter auf *RGBW*).
 
 **1. Firmware-Projekt mit diesem Fork einrichten**
 
@@ -228,19 +228,21 @@ restore/Restore-Dependencies.ps1
 cd ../OFM-Dali
 git remote add rgbw https://github.com/Rangrous86/OFM-Dali.git
 git fetch rgbw
-git checkout -B v1dev rgbw/v1dev
+git checkout -B rgbw-v2 rgbw/rgbw-v2
 ```
 
-`lib/OFM-Dali` im Firmware-Projekt ist ein Link auf diesen Ordner. Updates: im Ordner `OFM-Dali` `git pull rgbw v1dev`.
+`lib/OFM-Dali` im Firmware-Projekt ist ein Link auf diesen Ordner. Updates: im Ordner `OFM-Dali` `git pull rgbw rgbw-v2`. (`v1dev` im Fork ist der erste PR-Stand vom November und bleibt unverändert.)
 
 **2. Version setzen und ETS-Applikation erzeugen**
 
 In `GW-REG1-Dali/src/DaliGateway.xml`:
 
 ```xml
-ApplicationVersion="0.13.0"
-ReplacesVersions="0.0 0.10 0.11 0.12"
+ApplicationVersion="0.14.0"
+ReplacesVersions="0.0 0.10 0.11 0.12 0.13"
 ```
+
+In derselben Datei bei `OFM-Dali` die Prüfung `op:verify … ModuleVersion` auf die Version aus `OFM-Dali/library.json` setzen (derzeit `0.13`), sonst bricht der Producer ab.
 
 ```powershell
 cd ..\GW-REG1-Dali
@@ -261,9 +263,17 @@ Das Gateway in den Bootloader bringen (BOOTSEL-Taste oder Konsolenbefehl `bootlo
 Get-Volume | Where-Object FileSystemLabel -eq 'RPI-RP2'
 ```
 
+ESP32 (REG1-LAN-TP-Dali): Build und Upload über USB in einem Schritt (`COMx` = serieller Anschluss des Gateways):
+
+```powershell
+& "$HOME\.platformio\penv\Scripts\platformio.exe" run -e develop_REG1_LAN_TP_DALI -t upload --upload-port COMx
+```
+
+Der erste Build kann mit fehlendem `file_index_html.h` abbrechen; der zweite läuft durch (G31 in den [Befunden](doc/RGBW-Befunde-Ausgangscode.md)).
+
 **4. ETS**
 
-`DaliGateway.knxprod` importieren. Ein Gerät mit 0.12 per *Aktualisieren* umstellen, sonst neu einfügen. Parametrieren (Abschnitt 4), Download. Bis zum Download blinken die LEDs, wenn die Konfiguration nicht zur Version passt.
+`DaliGateway.knxprod` importieren. Ein Gerät mit 0.12 oder 0.13 per *Aktualisieren* umstellen, sonst neu einfügen. Parametrieren (Abschnitt 4), Download. Bis zum Download blinken die LEDs, wenn die Konfiguration nicht zur Version passt.
 
 **Prüfen:** Konsole (115200 Baud, aus dem Projektordner starten):
 
@@ -271,7 +281,9 @@ Get-Volume | Where-Object FileSystemLabel -eq 'RPI-RP2'
 & "$HOME\.platformio\penv\Scripts\platformio.exe" device monitor --environment develop_REG1_USB_V1
 ```
 
-`i` zeigt *Firmware Version 0.13.0* und *Configured*; `aastat` zeigt für jeden RGBW-Kanal *automatic activation ON*.
+Beim ESP32: `device monitor --environment develop_REG1_LAN_TP_DALI --port COMx`.
+
+`i` zeigt die Firmware-Version und *Configured*; `aastat` zeigt für jeden RGBW-Kanal *automatic activation ON*.
 
 ## 8. Test
 
