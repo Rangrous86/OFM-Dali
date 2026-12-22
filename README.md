@@ -6,10 +6,10 @@ Dieser Fork erweitert das OpenKNX-DALI-Gateway (`OFM-Dali`, Gerät `GW-REG1-Dali
 
 | | |
 |---|---|
-| **Stand** | `rgbw-v2`: PR-Stand nach dem Review vom 22.12.2026, Commit `6ee8b33`, Branch `rgbw-v2` dieses Forks |
+| **Stand** | `rgbw-v2`: PR-Stand nach dem Review vom 22.12.2026, Commit `319b5e1`, Branch `rgbw-v2` dieses Forks |
 | **Basis** | `OpenKNX/OFM-Dali`, Branch `v1dev`, Commit `493201d` |
 | **ETS-Applikation** | Die Versionsnummer legt das Geräteprojekt `GW-REG1-Dali` fest; sie ist nicht Teil dieses PR. Getestet mit einer lokal erzeugten 0.14 (`ReplacesVersions` bis 0.13). Das offizielle Release ist 0.12; ein Gerät mit 0.12 lässt sich direkt aktualisieren. |
-| **Getestet** | 20.–22.12.2026 am RP2040-Gateway (`GW-REG1-Dali`, Tests RP1–RP10) und am ESP32-Gateway (REG1-LAN-TP-Dali, Tests ES1–ES7) mit fünf DA4-M als RGBW, RGB, Tc und DT6: Einzel-EVG, Gruppen (auch gemischt), Sperre, relatives Dimmen, Gruppenfarbe an die Mitglieder, *Broadcast RGBW*, Helligkeit aus dem RGBW-Wert, HCL (an TW). Alle bestanden, einzelne nach Korrekturen ([Testprotokoll, Abschnitt 9](doc/RGBW-Testprotokoll.md#9-überarbeitung-nach-dem-review-rgbw-v2-und-hardwaretest-rp2040esp32)). Die Tests zum ersten PR-Stand vom November stehen in den Abschnitten 1–8 des Testprotokolls. |
+| **Getestet** | 20.–22.12.2026 am RP2040-Gateway (`GW-REG1-Dali`, Tests RP1–RP10) und am ESP32-Gateway (REG1-LAN-TP-Dali, Tests ES1–ES8) mit fünf DA4-M als RGBW, RGB, Tc und DT6: Einzel-EVG, Gruppen (auch gemischt), Sperre, relatives Dimmen, Gruppenfarbe an die Mitglieder, *Broadcast RGBW*, Helligkeit aus dem RGBW-Wert, HCL (an TW). Bestanden, einzelne nach Korrekturen; eine bekannte Einschränkung beim Dimmen direkt nach einem Farbwechsel (Abschnitt 6) ([Testprotokoll, Abschnitt 9](doc/RGBW-Testprotokoll.md#9-überarbeitung-nach-dem-review-rgbw-v2-und-hardwaretest-rp2040esp32)). Die Tests zum ersten PR-Stand vom November stehen in den Abschnitten 1–8 des Testprotokolls. |
 | **Unverändert** | die Farbtypen HSV, RGB, TW und xyY sowie alle anderen Kanaltypen, bis auf die in Abschnitt 3 genannten Änderungen |
 
 ## Inhalt
@@ -60,8 +60,7 @@ Ob Werte unter 100 % die Helligkeit ändern, hängt vom Parameter *Helligkeit be
 | **Helligkeit bei RGBW** (Parameter) | *Über Objekt „Dimmen absolut“* (Standard: Farbe = nur Mischung) oder *Aus dem RGBW-Wert* (größter Kanal = Helligkeit, für Clients mit nur einem Objekt). |
 | **Ein Befehl für Farbe und Helligkeit** | Telegramme innerhalb von 80 ms (Sammelfenster) gehen gemeinsam raus. Home Assistant schickt Farbe und Helligkeit etwa 20 ms auseinander; die Leuchte fadet in einem Zug. |
 | **Gruppen geben den ganzen Zustand vor** | Jeder Gruppenbefehl bei brennender Gruppe trägt Farbe **und** Pegel; einzeln umgestellte Mitglieder kehren zum Gruppenzustand zurück. |
-| **Gruppenfarbe an die Mitglieder** (alle Farbtypen) | Nach einem Farbbefehl an eine Gruppe übernehmen die Mitglieder mit **demselben** Farbtyp die Farbe und melden sie in ihrem Farbstatus (RGBW, RGB/HSV mit Einzelstatus, TW auch aus HCL). Bei RGBW gilt das auch, wenn die Gruppe ihre Farbe mit *Ein*, *Dimmen absolut* oder *Dimmen relativ* mitschickt. Es wird nicht umgerechnet. Mitglieder mit anderem Farbtyp meldet das Gateway beim Start im Log; in der ETS erklärt eine Kontexthilfe am Farbtyp der Gruppe das Verhalten. |
-| **Farbe nach relativem Dimmen** | `UP`/`DOWN` brechen einen laufenden Farbwechsel ab. Nach dem relativen Dimmen sendet das Gateway deshalb die gespeicherte Farbe noch einmal (`ACTIVATE`); ein Farbwechsel direkt vor dem Dimmen erscheint nach dem Loslassen. Es sendet sie nicht, wenn der Treiber seine Farbe zuletzt aus einer Szene oder *Broadcast RGBW* bekommen hat; folgt sofort ein neuer Befehl, geht die Farbe mit ihm mit bzw. entfällt bei *Aus*. Ergänzung zum relativen Dimmen aus `v1dev`, mit der Lösung aus dem ersten PR-Stand (B25). |
+| **Gruppenfarbe an die Mitglieder** (alle Farbtypen) | Nach einem Farbbefehl an eine Gruppe übernehmen die Mitglieder mit **demselben** Farbtyp die Farbe und melden sie in ihrem Farbstatus (RGBW, RGB/HSV mit Einzelstatus, TW auch aus HCL). Bei RGBW gilt das auch, wenn die Gruppe ihre Farbe mit *Ein* oder *Dimmen absolut* mitschickt. Es wird nicht umgerechnet. Mitglieder mit anderem Farbtyp meldet das Gateway beim Start im Log; in der ETS erklärt eine Kontexthilfe am Farbtyp der Gruppe das Verhalten. |
 | **Sperre bei RGBW** | Gemeinsame Sperre wie bei allen Kanaltypen: Sie wirkt auf die Helligkeit, die Farbe bleibt im Treiber. Eine Farbe, die kurz vor dem Sperrbefehl noch im Sammelfenster liegt, wird noch ausgeführt; mit einem Sperrwert zusammen in einem Fade. |
 | **Broadcast – Farbe RGBW** (neues Modul-Objekt) | Farbe und Pegel an alle Leuchten in einem Befehl, ohne Status und ohne den gespeicherten Zustand zu ändern, z. B. für Alarm- oder Blinklicht. |
 | **HCL bei RGBW** | HCL-Helligkeit beim Einschalten und bei brennender Lampe über das Sammelfenster (ein Fade mit der Farbe, Status nachgeführt); die HCL-Farbtemperatur wird bei RGBW übersprungen. Rangfolge der Werte in Abschnitt 5. Getestet im ersten PR-Stand (H1–H5); im Stand `rgbw-v2` getestet: HCL an einer TW-Gruppe mit Weitergabe an das Mitglied (RP10, ES5). |
@@ -73,7 +72,6 @@ Ob Werte unter 100 % die Helligkeit ändern, hängt vom Parameter *Helligkeit be
 
 - Die Startwerte für „Einschalten mit letztem Wert“ sind DALI-Pegel für 100 % bzw. 10 % (vorher die Zahlen 100 und 10, also ≈ 1,5 % bzw. 0,1 %).
 - *Rot/Grün/Blau absolut* setzt jetzt *RGB Farbe Status* und den jeweiligen Einzelstatus, wie *RGB Farbe*. Vorher blieben die Status-Objekte unverändert, eine Visualisierung zeigte die alte Farbe.
-- Kommt direkt nach dem relativen Dimmen ein neuer Befehl (*Ein*, *Aus*, *Dimmen absolut*, Sperre, Gruppe, *Broadcast Schalten*), wird die ausstehende Pegelabfrage verworfen. Vorher antwortete der Treiber mitten aus dem neuen Fade, und der Status blieb z. B. auf „Ein, 15 %“, obwohl die Lampe aus war (Befund G35).
 - Gruppenfarbe an die Mitglieder mit gleichem Farbtyp (Abschnitt 2), mit Warnung im Log und Kontexthilfe in der ETS.
 - ETS: Tippfehler „Einschalten bei rlativ“ in der Gruppe behoben. Nur Darstellung: Einzel-EVG und Gruppe zeigen die Blöcke gleich, in der Reihenfolge *Farbe*, *Treppenlicht*, *Sperre*; beim Einzel-EVG heißt es wie bei der Gruppe *Verhalten bei Sperre* (vorher *Sperren*).
 
@@ -81,7 +79,6 @@ Ob Werte unter 100 % die Helligkeit ändern, hängt vom Parameter *Helligkeit be
 
 - Schalten, Dimmen und Farbe laufen über das Sammelfenster; Ausschalten ist sofort ein `DAPC 0`.
 - *Schalten Status* kommt bei *Heller* aus „aus“ sofort (sonst erst mit dem nächsten Dimmstatus, Befund G16).
-- Nach dem relativen Dimmen wird die gespeicherte Farbe unmittelbar vor der Abfrage des Endpegels erneut gesendet (Abschnitt 2).
 - Sperre: die gemeinsame Sperre; ein offenes Sammelfenster wird vorher ausgeführt (Abschnitt 2).
 - Szene, Broadcast und Gruppenbefehl verwerfen ein offenes Sammelfenster (der Treiber ist dann schon gestellt).
 - Broadcast *Schalten* sendet nur den Pegel, keine Farbe.
@@ -180,7 +177,7 @@ Ohne `brightness_address` schickt Home Assistant nur das Farbobjekt; dafür *Hel
 | Helligkeit allein, Lampe an | Einzel-EVG: Pegel, die Farbe bleibt. Gruppe: Gruppenfarbe + Pegel | Dimmen % |
 | Farbe + Helligkeit innerhalb von 80 ms | ein Befehl, ein Fade | beide |
 | Farbe an eine Gruppe | wie oben; die Mitglieder mit demselben Farbtyp übernehmen die Farbe | Farbstatus der Gruppe und dieser Mitglieder |
-| *Dimmen relativ* | wie in `v1dev` (`UP`/`DOWN`, Pegelabfrage je Schritt und am Ende; *Heller* aus „aus“ startet beim Minimum, *Dunkler* bis zum Minimum schaltet aus). Ein offenes Sammelfenster geht vorher raus; vor der Abfrage am Ende die gespeicherte Farbe noch einmal mit `ACTIVATE` (B25), außer nach Szene oder *Broadcast RGBW*. Ein neuer Befehl direkt danach ersetzt Abfrage und Nachsenden | Schalten Ein sofort, Dimmen % am Ende |
+| *Dimmen relativ* | wie in `v1dev` (`UP`/`DOWN`, Pegelabfrage je Schritt und am Ende; *Heller* aus „aus“ startet beim Minimum, *Dunkler* bis zum Minimum schaltet aus). Ein offenes Sammelfenster geht vorher raus. Es wird nur die Helligkeit geändert, auch bei Gruppen; ein laufender Farbwechsel kann dabei abbrechen (Abschnitt 6) | Schalten Ein sofort, Dimmen % am Ende |
 | Szene | unverändert: der Treiber fährt seine gespeicherte Szene an; ein offenes Sammelfenster wird verworfen | nicht nachgeführt |
 | HCL (aktiv, Modus Auto) | *Ein*: HCL-Pegel mit der gespeicherten Farbe in einem Fade. Nachführung bei brennender Lampe (*HCL anwenden* = „Auch wenn eingeschaltet ist“) wie *Dimmen absolut*. Farbtemperatur übersprungen. HCL beachtet die Sperre nicht (Befund G24, alle Kanaltypen) | Dimmen %, wie *Dimmen absolut* |
 | Treppenhauslicht | mit RGBW nicht zulässig (Fehler in der ETS); ein solcher Kanal läuft wie im Ausgangscode ohne RGBW-Behandlung | wie im Ausgangscode |
@@ -204,7 +201,8 @@ Ohne `brightness_address` schickt Home Assistant nur das Farbobjekt; dafür *Hel
 - **Überlappende Gruppen:** Liegt ein Treiber in mehreren Gruppen, gilt der zuletzt gesendete Befehl. Die Einzelkanäle folgen Schalten und Pegel der Gruppe (`v1dev`) und, bei gleichem Farbtyp, auch ihrer Farbe; die Statusobjekte der **anderen** Gruppen werden nicht nachgeführt. Wer mehrere Gruppen auf denselben Zustand bringen will, sendet an jede Gruppe den passenden Befehl.
 - **Gruppen bekommen immer die vollständige Farbe:** Kanäle ohne Gültigkeitsbit werden bei Gruppen 0.
 - **Einzel-EVG:** Zwei getrennte Befehle (mehr als 80 ms auseinander) können sich den Fade gegenseitig abbrechen. Farbe und Helligkeit gemeinsam ändern = beides innerhalb von 80 ms senden.
-- **Farbe direkt vor relativem Dimmen:** Kommt *Dimmen relativ* kurz nach einer Farbe (z. B. Taster gleich nach dem Farbwechsel), dimmt die Lampe zuerst in der alten Farbe und blendet nach dem Loslassen in die neue (B25).
+- **Dimmen direkt nach einem Farbwechsel kann den Farb-Fade abbrechen** (B25): Der Treiber bricht beim ersten `UP`/`DOWN` einen laufenden Farbwechsel ab und holt ihn nicht nach. Die Lampe behält dann die bisherige Farbe oder eine Zwischenfarbe, der Farbstatus zeigt schon die neue. Die nächste Farbe oder *Ein* stellt sie richtig. Eine Lösung für alle Farbtypen ist nach Absprache zurückgestellt (Befund G36).
+- **Befehl direkt nach dem relativen Dimmen:** Kommt z. B. *Aus* unmittelbar nach dem Loslassen, kann der Status auf einem Zwischenwert stehen bleiben („Ein, 15 %“ bei ausgeschalteter Lampe). Das ist ein Fehler im Ausgangscode, alle Kanaltypen (G35); die Korrektur ist ein eigener PR.
 - **Einschalten mit neuer Farbe aus „aus“:** Die Farbe blendet von der im Treiber gespeicherten Farbe über; bei niedrigem Pegel ist kurz eine Mischfarbe zu sehen (normgerecht). Ohne Mischfarbe: neue Farbe zuerst bei ausgeschalteter Lampe senden, dann einschalten.
 - **Nach einem Neustart des Gateways** ist die Farbe bis zum ersten Farbtelegramm unbekannt (Ein/Aus und Pegel werden aus dem Treiber gelesen). Bis dahin geht beim Einschalten nur der Pegel.
 - **Broadcast bei gemischten Anlagen:** Der Pegel von *Broadcast – Farbe RGBW* wirkt auch auf normale Dimm- und Schalttreiber; ihr Status wird dabei nicht nachgeführt (Vorschlag F3 in den [Befunden](doc/RGBW-Befunde-Ausgangscode.md)).
@@ -339,11 +337,10 @@ Jeder Test: vorher beschreiben, was gesendet wird und was als bestanden gilt; da
 | RP9 | G2 (TW) | **bestanden** |
 | RP10 | G2 mit HCL | **bestanden** |
 | ES1–ES5 | Kurztest am ESP32 (wie RP2, RP5b, RP6, RP8, RP10) | **bestanden** |
-| ES6a–e | Farbe direkt vor relativem Dimmen (Einzel-EVG und Gruppe, *Heller*/*Dunkler*, Gegentest) | **bestanden** (nach Wiederherstellung von B25; ES6a und ES6c mit dem Endstand wiederholt) |
-| ES7a, ES7a2 | Mitglied einzeln umgefärbt, dann G0 *Dimmen absolut* bzw. *relativ* ohne Farbe: Farbstatus des Mitglieds | **bestanden** (nach Korrektur) |
-| ES7b | *Aus* direkt nach dem relativen Dimmen: Lampe und Status | **bestanden** (nach zwei Korrekturen) |
-| ES7c | *Broadcast RGBW*, danach relatives Dimmen: Farbe bleibt | **bestanden** (nach Korrektur) |
+| ES6a–e | Farbe direkt vor relativem Dimmen (Einzel-EVG und Gruppe, *Heller*/*Dunkler*, Gegentest) | bekannte Einschränkung (Abschnitt 6); mit einem Zwischenstand, der die Farbe nachsendet, bestanden |
+| ES7a | Mitglied einzeln umgefärbt, dann G0 *Dimmen absolut* ohne Farbe: Farbstatus des Mitglieds | **bestanden** (nach Korrektur) |
 | ES7d | *Helligkeit aus dem RGBW-Wert* an G0: Rot 100 %, Blau 50 %, *Dimmen absolut* 25 % | **bestanden** |
+| ES8a–f | Endstand nach dem zweiten Review: Farbstatus der Mitglieder, Farbe an ein Mitglied direkt nach einem Gruppenpegel, Farbe vor der Sperre, *Aus* nach dem Dimmen an RGB (mit der Korrektur aus dem eigenen PR), *Rot absolut* und Farbtemperatur, Slider-Modus | **bestanden** |
 
 Die Tests zum ersten PR-Stand (November 2026: Einzel-EVG, Gruppen, Broadcast, Sperre, Ausfall des Treibers, Neustart, Tag/Nacht, HCL) stehen in den Abschnitten 1–8 des Testprotokolls.
 
@@ -364,17 +361,19 @@ g++ -std=c++11 -Wall -Isrc test/test_rgbw_helper.cpp -o /tmp/test_rgbw && /tmp/t
 
 **Funktioniert RGBW nicht wie beschrieben** (z. B. Farbe und Helligkeit kommen nicht in einem Fade): zuerst `aastat`, bei *OFF* `aaon`.
 
-Wichtige Logzeilen: `Got RGBW: R G B W (valid X)`, `Send RGBW: R G B W` (mit dem Zusatz `(temporary, activated by the following DAPC)`, wenn ein `DAPC` folgt), `RGBW: level N with temporary color (one fade)`, `RGBW: level N`, `RGBW: group color with the group level N (one fade)`, `RGBW: color (ACTIVATE)`, `RGBW: color for a switched-off channel, lamp stays off (ACTIVATE)`, `RGBW: off`, `RGBW: all channels 0 -> switching off`, `RGBW: brightness from the color value: N %, level N`, `RGBW: color temperature skipped (N K)`, `Broadcast RGBW: …`. Beim Start, wenn ein EVG einen anderen Farbtyp als seine Gruppe hat: `Group N: color type of this EVG differs from the group, the group color is not tracked here` (Warnung). Nach dem relativen Dimmen steht vor der Endabfrage ein `Send RGBW` ohne Zusatz (B25), sofern die Farbe nachgesendet wird.
+Wichtige Logzeilen: `Got RGBW: R G B W (valid X)`, `Send RGBW: R G B W` (mit dem Zusatz `(temporary, activated by the following DAPC)`, wenn ein `DAPC` folgt), `RGBW: level N with temporary color (one fade)`, `RGBW: level N`, `RGBW: group color with the group level N (one fade)`, `RGBW: color (ACTIVATE)`, `RGBW: color for a switched-off channel, lamp stays off (ACTIVATE)`, `RGBW: off`, `RGBW: all channels 0 -> switching off`, `RGBW: brightness from the color value: N %, level N`, `RGBW: color temperature skipped (N K)`, `Broadcast RGBW: …`. Beim Start, wenn ein EVG einen anderen Farbtyp als seine Gruppe hat: `Group N: color type of this EVG differs from the group, the group color is not tracked here` (Warnung).
 
 ## 10. Offen
 
 **Offen:**
-- Regression der anderen Farbtypen und Kanaltypen auf Hardware: geprüft sind RGB, TW (Tc) und DT6 (RP2–RP10, ES1–ES7); HSV und xyY nur aus dem Code.
+- Regression der anderen Farbtypen und Kanaltypen auf Hardware: geprüft sind RGB, TW (Tc) und DT6 (RP2–RP10, ES1–ES8); HSV und xyY nur aus dem Code.
 - HCL-Helligkeit an RGBW ist nur im ersten PR-Stand getestet (H1–H5), im Stand `rgbw-v2` nur HCL an TW.
 - Szenen mit Farbe (KNX-Szenen und im Treiber gespeicherte Szenen) mit RGBW testen.
 - Szenen insgesamt überarbeiten: Heute werden DALI-Szenen 1:1 durchgereicht; nach einer Szene kennt das Gateway die angefahrenen Werte nicht, alle Status bleiben auf dem alten Wert. Betrifft alle Kanaltypen, deshalb nicht Teil dieser Erweiterung (Vorschlag F4 in den [Befunden](doc/RGBW-Befunde-Ausgangscode.md)).
 - Andere Treiber als der DA4-M. Ob andere RGBW-Treiber das Weiß ebenso über `SET TEMPORARY WAF DIMLEVEL` (236) erwarten, ist nicht geprüft (B8).
 - Nachführen beim Entsperren und Sperre bei HCL (G24) für alle Kanaltypen: nach Absprache als eigener PR nach diesem.
+- Farbe nach dem relativen Dimmen für alle Farbtypen (G36): Besprechung im neuen Jahr.
+- Status nach dem relativen Dimmen (G35): eigener PR.
 - RGB + Farbtemperatur kombiniert (Issue #10): nach diesem PR.
 
 **Ideen, bewusst zurückgestellt:**
@@ -440,7 +439,7 @@ Wichtige Logzeilen: `Got RGBW: R G B W (valid X)`, `Send RGBW: R G B W` (mit dem
 | Phase 0–8 (z. B. 3.9) | Schritte des Testablaufs `v13` | Testprotokoll, Abschnitt 4 |
 | Testfall 1–14 | Grundtest seit `v6` | Testprotokoll, Abschnitt 5 |
 | E, GR, BC, SP, AU, R | Tests Einzel-EVG, Gruppen, Broadcast, Sperre, Ausfall des Treibers, Neustart | Testprotokoll, Abschnitt 4 |
-| RP1–RP10, ES1–ES7 | Hardwaretest nach dem Review, RP2040- bzw. ESP32-Gateway | Abschnitt 8.2, Testprotokoll Abschnitt 9 |
+| RP1–RP10, ES1–ES8 | Hardwaretest nach dem Review, RP2040- bzw. ESP32-Gateway | Abschnitt 8.2, Testprotokoll Abschnitt 9 |
 | N, H | Tests Tag/Nacht und HCL (ab `v15`) | Testprotokoll, Abschnitt 4 |
 | KR, KT, T | Korrekturen B27/B28 (21.11.), Kurztest PR-Stand (23.11.), Schlusstest ohne Diagnose T1/T2 (21.11.) | Testprotokoll, Abschnitt 4 |
 | SL, SH, HC | ältere Tests: Slider-Modus direkt bzw. über Home Assistant, HCL (`v11`/`v12`) | Testprotokoll, Abschnitt 3 |

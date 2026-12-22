@@ -13,8 +13,8 @@
 |---|---|
 | Bibliothek `OpenKNX/dali` | G1, G2 |
 | In `v1dev` inzwischen behoben | G3 (Pegel/Schalten), G4, G5, G7, G10, G14 (Umrechnung), G21 |
-| Im RGBW-PR behoben (alle Kanaltypen) | G3 (Farbe, nur gleicher Farbtyp), G28, G30, G35 |
-| Fehler im Ausgangscode, offen | G6, G8, G9, G11, G12, G13, G16, G22, G23, G24, G25, G26, G29, G36 |
+| Im RGBW-PR behoben (alle Kanaltypen) | G3 (Farbe, nur gleicher Farbtyp), G28, G30 |
+| Fehler im Ausgangscode, offen | G6, G8, G9, G11, G12, G13, G16, G22, G23, G24, G25, G26, G29, G36; G35 (eigener PR) |
 | Nur Log, Warnungen, Hinweise | G15, G17, G18, G19, G27, G31, G32, G33, G34 |
 | Ideen und Vorschläge | G20, F1, F2, F3, F4 |
 | Mögliche Verbesserungen an der RGBW-Erweiterung | Abschnitt 7 (ohne Nummer) |
@@ -40,7 +40,7 @@ Kurzliste der offenen Punkte:
 | G25 | Szenen beachten keine Sperre | alle, nur mit Szenen |
 | G26 | Geräteinfo: MASK als 102,8 %, Fehlerzeile bei DT8, Schleife blockiert | alle, beim Auslesen der Geräteinfo |
 | G29 | Relatives Farbdimmen: Status-Objekte werden überschrieben, falscher DPT | Farbtypen RGB/HSV |
-| G36 | Relatives Dimmen direkt nach einer Farbe bricht den Farbwechsel ab (abgeleitet) | Farbtypen außer RGBW |
+| G36 | Relatives Dimmen direkt nach einer Farbe bricht den Farbwechsel ab | alle Farbtypen (nachgewiesen bei RGBW) |
 
 ## 1. Bibliothek `OpenKNX/dali`
 
@@ -92,21 +92,12 @@ Diese Punkte sind im PR-Stand `rgbw-v2` korrigiert und in der PR-Beschreibung ge
 - **Wo:** `DaliChannel::koHandleColorAbs`.
 - **Was war:** Die Funktion sendet die Farbe an den Treiber, setzt aber weder *RGB Farbe Status* noch den Einzelstatus (*Rot/Grün/Blau Status*); bei Einzel-EVGs und Gruppen. *RGB Farbe* (`handleColorRGB`/`handleColorHSV`) setzt beide.
 - **Folge:** Nach einer Änderung über *Rot/Grün/Blau absolut* zeigt eine Visualisierung die alte Farbe; bei Gruppen bekamen auch die Mitglieder keinen neuen Status. Gefunden im Hardwaretest RP8 (21.12.).
-- **Im PR:** Status wie bei *RGB Farbe* gesetzt (`c533108`), getestet RP8, ES4.
+- **Im PR:** Status wie bei *RGB Farbe* gesetzt (`f3c3535`), getestet RP8, ES4.
 
 ### G30 – ETS: Tippfehler „Einschalten bei rlativ“
 
 - **Wo:** `src/DaliModule.group.templ.xml`, Parameter *Einschalten bei relativ* der Gruppe.
 - **Im PR:** korrigiert (`cc48c50`). Wird in der ETS erst mit einer neu erzeugten Applikation sichtbar.
-
-### G35 – Falscher Status, wenn direkt nach dem relativen Dimmen ein neuer Befehl kommt
-
-- **Wo:** `DaliChannel::loopDimming` (Endabfrage), `loopQueryLevel`, `setDimmState`, `setGroupState`.
-- **Was war:** Etwa 200 ms nach dem letzten `UP`/`DOWN` fragt das Gateway den Endpegel ab (`_dimmFinalQuery`). Kommt vorher ein neuer Befehl (*Aus*, *Ein*, *Dimmen absolut*, Sperre), blieb die Abfrage bestehen.
-- **Folge:** Der Treiber antwortet mit einem Pegel mitten aus dem neuen Fade. Der Status meldet z. B. „Ein, 15 %“ und bleibt so stehen, obwohl die Lampe aus ist. Bei RGBW war das Zeitfenster rund 0,35 s größer, weil vor der Abfrage die Farbe gesendet wird.
-- **Betrifft:** alle Kanaltypen, Einzel-EVG und Gruppen. Am Gerät mit RGBW gezeigt (ES7b, 22.12.); für DT6 aus dem Code und im Nachbau am PC.
-- **Im PR:** Ein neuer Pegelbefehl verwirft die Endabfrage, eine Antwort, die schon unterwegs ist, wird ignoriert (`dropLevelQuery()`); die regelmäßige Abfrage wartet, bis die Endabfrage durch ist (`6ee8b33`), getestet ES7b.
-- **Nicht abgedeckt:** eine Szene direkt nach dem Dimmen; dort kennt das Gateway den neuen Pegel nicht (F4).
 
 ## 4. Fehler im Ausgangscode, offen
 
@@ -240,14 +231,24 @@ Diese Punkte sind im PR-Stand `rgbw-v2` korrigiert und in der PR-Beschreibung ge
 - **Stand:** offen (Codeprüfung 19.12., im Nachbau bestätigt; Issue-Text vorbereitet).
 - **Vorschlag:** je Objekt einen eigenen Verweis bzw. `sendKoStateOnChange` wie in `handleColorRGB` verwenden, Einzelwerte mit `Dpt(5, 4)`.
 
+### G35 – Falscher Status, wenn direkt nach dem relativen Dimmen ein neuer Befehl kommt
+
+- **Wo:** `DaliChannel::loopDimming` (Endabfrage), `loopQueryLevel`, `setDimmState`, `setGroupState`.
+- **Was war:** Etwa 200 ms nach dem letzten `UP`/`DOWN` fragt das Gateway den Endpegel ab (`_dimmFinalQuery`). Kommt vorher ein neuer Befehl (*Aus*, *Ein*, *Dimmen absolut*, Sperre), blieb die Abfrage bestehen.
+- **Folge:** Der Treiber antwortet mit einem Pegel mitten aus dem neuen Fade. Der Status meldet z. B. „Ein, 15 %“ und bleibt so stehen, obwohl die Lampe aus ist. Das Zeitfenster ist rund 0,2 s nach dem Loslassen.
+- **Betrifft:** alle Kanaltypen, Einzel-EVG und Gruppen. Am Gerät mit RGBW gezeigt (ES7b, 22.12.); für DT6 im Nachbau am PC: 40 von 88 Fällen falsch, mit der Korrektur keiner.
+- **Korrektur:** eigener PR auf `v1dev` (`ab5607c`). Ein neuer Pegelbefehl verwirft die Endabfrage, eine Antwort, die schon unterwegs ist, wird ignoriert (`dropLevelQuery()`); die regelmäßige Abfrage wartet, bis die Endabfrage durch ist. Getestet mit RGBW (ES7b) und RGB (ES8d).
+- **Nicht abgedeckt:** eine Szene direkt nach dem Dimmen; dort kennt das Gateway den neuen Pegel nicht (F4).
+
 ### G36 – Relatives Dimmen direkt nach einer Farbe bricht den Farbwechsel ab
 
-- **Wo:** `sendColorAsRGB`, `setTemperature`, `sendColorAsXY` (Farbe mit `ACTIVATE`), danach `loopDimming`.
+- **Wo:** Farbe mit `ACTIVATE` (`sendColorAsRGB`, `sendColorAsRGBW`, `setTemperature`, `sendColorAsXY`) bzw. als temporäre Farbe mit `DAPC`, danach `loopDimming`.
 - **Was passiert:** `UP`/`DOWN` brechen einen laufenden Farb-Fade im Treiber ab (Testprotokoll B25). Nach dem Dimmen wird nur der Pegel abgefragt, die Farbe nicht noch einmal gesendet.
-- **Folge:** Kommt *Heller*/*Dunkler* kurz nach einer Farbe, kann die Lampe in der alten Farbe bleiben, während der Status die neue meldet.
-- **Betrifft:** RGB, HSV, TW und xyY. Nachgewiesen nur bei RGBW (ES6a–c), dort im PR gelöst; bei den anderen Farbtypen aus dem Code abgeleitet, **nicht getestet**.
-- **Vorschlag:** nach dem relativen Dimmen die gespeicherte Farbe wie bei RGBW einmal nachsenden (eigener PR), oder das Verhalten für alle Farbtypen einheitlich als Einschränkung beschreiben.
-- **Stand:** offen, im PR zur Abstimmung gestellt (22.12.).
+- **Folge:** Kommt *Heller*/*Dunkler* kurz nach einer Farbe, kann die Lampe in der alten Farbe bleiben, während der Status die neue meldet, bis wieder eine Farbe oder *Ein* kommt.
+- **Betrifft:** alle Farbtypen. Nachgewiesen bei RGBW, Einzel-EVG und Gruppe (ES6a–c); bei RGB, HSV, TW und xyY aus dem Code abgeleitet, **nicht getestet**.
+- **Stand:** offen. Im RGBW-PR nach Absprache als bekannte Einschränkung beschrieben, eine Lösung wird im neuen Jahr besprochen (auch im Zusammenhang mit virtuellen EVGs im Gateway).
+- **Möglicher Weg:** nach dem relativen Dimmen die gespeicherte Farbe einmal nachsenden, unmittelbar vor der Endabfrage; nicht nach Szene oder Broadcast und nicht, wenn direkt ein anderer Befehl folgt. Für RGBW war das im Zwischenstand `6ee8b33` (Fork, Branch `rgbw-pr-v2`) umgesetzt und getestet (ES6, ES7).
+- **Aufwand, gemessen am ESP32:** RAM 71.232 Byte mit und 70.912 Byte ohne Nachsenden, also 320 Byte (4 Byte je Kanal bzw. Gruppe, 0,1 % des RAM). Kein zusätzlicher Timer; auf dem DALI-Bus einmalig etwa 0,3 s bei RGBW. Für einen PR neu messen (nur Nachsenden an/aus, auch RP2040).
 
 ## 5. Nur Log, Warnungen, Hinweise
 
