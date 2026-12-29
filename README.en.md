@@ -7,6 +7,7 @@ This fork extends the OpenKNX DALI gateway (`OFM-Dali`, device `GW-REG1-Dali`) w
 | | |
 |---|---|
 | **Version** | `rgbw-v2`: PR state after the review of 22 Dec 2026, commit `319b5e1`, branch `rgbw-v2` of this fork |
+| **Merged** | part of `OpenKNX/OFM-Dali`, branch `v1dev`, since 23 Dec 2026 ([PR #8](https://github.com/OpenKNX/OFM-Dali/pull/8), commit `e761b91`) |
 | **Base** | `OpenKNX/OFM-Dali`, branch `v1dev`, commit `493201d` |
 | **ETS application** | The version number is set by the device project `GW-REG1-Dali`; it is not part of this PR. Tested with a locally generated 0.14 (`ReplacesVersions` up to 0.13). The official release is 0.12; a device on 0.12 can be updated directly. |
 | **Tested** | 20–22 Dec 2026 on the RP2040 gateway (`GW-REG1-Dali`, tests RP1–RP10) and on the ESP32 gateway (REG1-LAN-TP-Dali, tests ES1–ES8) with five DA4-M as RGBW, RGB, Tc and DT6: single gear, groups (also mixed), lock, relative dimming, group color passed on to the members, *Broadcast RGBW*, brightness from the RGBW value, HCL (on TW). Passed, some after corrections; one known limitation when dimming right after a color change (section 6) ([test log, section 9, German](doc/RGBW-Testprotokoll.md#9-überarbeitung-nach-dem-review-rgbw-v2-und-hardwaretest-rp2040esp32)). The tests of the first PR state from November are in sections 1–8 of the test log. |
@@ -202,7 +203,7 @@ So *on* always takes the switch-on value (HCL, otherwise day/night), as for all 
 - **Groups always get the complete color:** channels without a valid bit become 0 for groups.
 - **Single gear:** two separate commands (more than 80 ms apart) can abort each other's fade. To change color and brightness together, send both within 80 ms.
 - **Dimming right after a color change can abort the color fade** (B25): at the first `UP`/`DOWN` the driver aborts a running color change and does not catch up. The lamp then keeps the previous color or a color in between, while the color status already shows the new one. The next color or *on* sets it right. A solution for all color types is postponed by agreement (finding G36).
-- **Command right after relative dimming:** if e.g. *off* arrives immediately after the button is released, the status can stay at a level in between ("on, 15 %" for a lamp that is off). This is an error in the original code, all channel types (G35); the fix is a separate PR.
+- **Command right after relative dimming:** if e.g. *off* arrives immediately after the button is released, the status can stay at a level in between ("on, 15 %" for a lamp that is off). This is an error in the original code, all channel types (G35); the fix is [PR #15](https://github.com/OpenKNX/OFM-Dali/pull/15).
 - **Switching on with a new color from "off":** the color fades from the color stored in the driver; at a low level a mixed color is briefly visible (as specified by the standard). Without a mixed color: send the new color first while the lamp is off, then switch on.
 - **After a restart of the gateway** the color is unknown until the first color telegram (on/off and level are read from the driver). Until then, switching on sends the level only.
 - **Broadcast in mixed installations:** the level of *Broadcast – Farbe RGBW* also affects normal dimming and switching drivers; their status is not updated (proposal F3 in the [findings, German](doc/RGBW-Befunde-Ausgangscode.md)).
@@ -371,9 +372,10 @@ Important log lines: `Got RGBW: R G B W (valid X)`, `Send RGBW: R G B W` (with t
 - Test scenes with color (KNX scenes and scenes stored in the driver) with RGBW.
 - Rework scenes in general: today DALI scenes are passed through 1:1; after a scene the gateway does not know the values recalled, all status objects keep their old value. Affects all channel types, so not part of this extension (proposal F4 in the [findings, German](doc/RGBW-Befunde-Ausgangscode.md)).
 - Drivers other than the DA4-M. Whether other RGBW drivers also expect the white via `SET TEMPORARY WAF DIMLEVEL` (236) is not checked (B8).
-- Tracking on unlock and lock with HCL (G24) for all channel types: as agreed, a separate PR after this one.
+- Tracking on unlock and lock with HCL (G24) for all channel types: as agreed, a separate PR.
 - Color after relative dimming for all color types (G36): to be discussed in the new year.
-- Status after relative dimming (G35): separate PR.
+- Status after relative dimming (G35): [PR #15](https://github.com/OpenKNX/OFM-Dali/pull/15).
+- Switching on with HCL color temperature, color type TW (G37): [issue #16](https://github.com/OpenKNX/OFM-Dali/issues/16).
 - RGB + color temperature combined (issue #10): after this PR.
 
 **Ideas, deliberately postponed:**
@@ -434,7 +436,7 @@ All in German:
 |---|---|---|
 | B1–B30 | findings about the DA4-M driver | [test log](doc/RGBW-Testprotokoll.md), section 2 |
 | C1–C5 | possible code changes after the first test round (decided 20 Nov) | test log, section 4 |
-| G1–G36 | findings in the original code and in the DALI library | [findings](doc/RGBW-Befunde-Ausgangscode.md) |
+| G1–G37 | findings in the original code and in the DALI library | [findings](doc/RGBW-Befunde-Ausgangscode.md) |
 | F1–F4 | proposals for the original code | findings, section 6 |
 | S1–S4 | lock errors in the original code (part of G4) | findings, G4 (fixed in `v1dev`; description in the first version, fork state `838280e`) |
 | Plan Punkt 1–12 (plan item) | rework after the first test round (`v14`) | test log, section 4 |

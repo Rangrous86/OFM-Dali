@@ -7,6 +7,7 @@ Dieser Fork erweitert das OpenKNX-DALI-Gateway (`OFM-Dali`, Gerät `GW-REG1-Dali
 | | |
 |---|---|
 | **Stand** | `rgbw-v2`: PR-Stand nach dem Review vom 22.12.2026, Commit `319b5e1`, Branch `rgbw-v2` dieses Forks |
+| **Übernommen** | seit dem 23.12.2026 in `OpenKNX/OFM-Dali`, Branch `v1dev`, enthalten ([PR #8](https://github.com/OpenKNX/OFM-Dali/pull/8), Commit `e761b91`) |
 | **Basis** | `OpenKNX/OFM-Dali`, Branch `v1dev`, Commit `493201d` |
 | **ETS-Applikation** | Die Versionsnummer legt das Geräteprojekt `GW-REG1-Dali` fest; sie ist nicht Teil dieses PR. Getestet mit einer lokal erzeugten 0.14 (`ReplacesVersions` bis 0.13). Das offizielle Release ist 0.12; ein Gerät mit 0.12 lässt sich direkt aktualisieren. |
 | **Getestet** | 20.–22.12.2026 am RP2040-Gateway (`GW-REG1-Dali`, Tests RP1–RP10) und am ESP32-Gateway (REG1-LAN-TP-Dali, Tests ES1–ES8) mit fünf DA4-M als RGBW, RGB, Tc und DT6: Einzel-EVG, Gruppen (auch gemischt), Sperre, relatives Dimmen, Gruppenfarbe an die Mitglieder, *Broadcast RGBW*, Helligkeit aus dem RGBW-Wert, HCL (an TW). Bestanden, einzelne nach Korrekturen; eine bekannte Einschränkung beim Dimmen direkt nach einem Farbwechsel (Abschnitt 6) ([Testprotokoll, Abschnitt 9](doc/RGBW-Testprotokoll.md#9-überarbeitung-nach-dem-review-rgbw-v2-und-hardwaretest-rp2040esp32)). Die Tests zum ersten PR-Stand vom November stehen in den Abschnitten 1–8 des Testprotokolls. |
@@ -202,7 +203,7 @@ Ohne `brightness_address` schickt Home Assistant nur das Farbobjekt; dafür *Hel
 - **Gruppen bekommen immer die vollständige Farbe:** Kanäle ohne Gültigkeitsbit werden bei Gruppen 0.
 - **Einzel-EVG:** Zwei getrennte Befehle (mehr als 80 ms auseinander) können sich den Fade gegenseitig abbrechen. Farbe und Helligkeit gemeinsam ändern = beides innerhalb von 80 ms senden.
 - **Dimmen direkt nach einem Farbwechsel kann den Farb-Fade abbrechen** (B25): Der Treiber bricht beim ersten `UP`/`DOWN` einen laufenden Farbwechsel ab und holt ihn nicht nach. Die Lampe behält dann die bisherige Farbe oder eine Zwischenfarbe, der Farbstatus zeigt schon die neue. Die nächste Farbe oder *Ein* stellt sie richtig. Eine Lösung für alle Farbtypen ist nach Absprache zurückgestellt (Befund G36).
-- **Befehl direkt nach dem relativen Dimmen:** Kommt z. B. *Aus* unmittelbar nach dem Loslassen, kann der Status auf einem Zwischenwert stehen bleiben („Ein, 15 %“ bei ausgeschalteter Lampe). Das ist ein Fehler im Ausgangscode, alle Kanaltypen (G35); die Korrektur ist ein eigener PR.
+- **Befehl direkt nach dem relativen Dimmen:** Kommt z. B. *Aus* unmittelbar nach dem Loslassen, kann der Status auf einem Zwischenwert stehen bleiben („Ein, 15 %“ bei ausgeschalteter Lampe). Das ist ein Fehler im Ausgangscode, alle Kanaltypen (G35); die Korrektur ist [PR #15](https://github.com/OpenKNX/OFM-Dali/pull/15).
 - **Einschalten mit neuer Farbe aus „aus“:** Die Farbe blendet von der im Treiber gespeicherten Farbe über; bei niedrigem Pegel ist kurz eine Mischfarbe zu sehen (normgerecht). Ohne Mischfarbe: neue Farbe zuerst bei ausgeschalteter Lampe senden, dann einschalten.
 - **Nach einem Neustart des Gateways** ist die Farbe bis zum ersten Farbtelegramm unbekannt (Ein/Aus und Pegel werden aus dem Treiber gelesen). Bis dahin geht beim Einschalten nur der Pegel.
 - **Broadcast bei gemischten Anlagen:** Der Pegel von *Broadcast – Farbe RGBW* wirkt auch auf normale Dimm- und Schalttreiber; ihr Status wird dabei nicht nachgeführt (Vorschlag F3 in den [Befunden](doc/RGBW-Befunde-Ausgangscode.md)).
@@ -371,9 +372,10 @@ Wichtige Logzeilen: `Got RGBW: R G B W (valid X)`, `Send RGBW: R G B W` (mit dem
 - Szenen mit Farbe (KNX-Szenen und im Treiber gespeicherte Szenen) mit RGBW testen.
 - Szenen insgesamt überarbeiten: Heute werden DALI-Szenen 1:1 durchgereicht; nach einer Szene kennt das Gateway die angefahrenen Werte nicht, alle Status bleiben auf dem alten Wert. Betrifft alle Kanaltypen, deshalb nicht Teil dieser Erweiterung (Vorschlag F4 in den [Befunden](doc/RGBW-Befunde-Ausgangscode.md)).
 - Andere Treiber als der DA4-M. Ob andere RGBW-Treiber das Weiß ebenso über `SET TEMPORARY WAF DIMLEVEL` (236) erwarten, ist nicht geprüft (B8).
-- Nachführen beim Entsperren und Sperre bei HCL (G24) für alle Kanaltypen: nach Absprache als eigener PR nach diesem.
+- Nachführen beim Entsperren und Sperre bei HCL (G24) für alle Kanaltypen: nach Absprache als eigener PR.
 - Farbe nach dem relativen Dimmen für alle Farbtypen (G36): Besprechung im neuen Jahr.
-- Status nach dem relativen Dimmen (G35): eigener PR.
+- Status nach dem relativen Dimmen (G35): [PR #15](https://github.com/OpenKNX/OFM-Dali/pull/15).
+- Einschalten mit HCL-Farbtemperatur, Farbtyp TW (G37): [Issue #16](https://github.com/OpenKNX/OFM-Dali/issues/16).
 - RGB + Farbtemperatur kombiniert (Issue #10): nach diesem PR.
 
 **Ideen, bewusst zurückgestellt:**
@@ -432,7 +434,7 @@ Wichtige Logzeilen: `Got RGBW: R G B W (valid X)`, `Send RGBW: R G B W` (mit dem
 |---|---|---|
 | B1–B30 | Befunde zum Treiber DA4-M | [Testprotokoll](doc/RGBW-Testprotokoll.md), Abschnitt 2 |
 | C1–C5 | mögliche Code-Änderungen nach der ersten Testrunde (entschieden 20.11.) | Testprotokoll, Abschnitt 4 |
-| G1–G36 | Befunde im Ausgangscode und in der DALI-Bibliothek | [Befunde](doc/RGBW-Befunde-Ausgangscode.md) |
+| G1–G37 | Befunde im Ausgangscode und in der DALI-Bibliothek | [Befunde](doc/RGBW-Befunde-Ausgangscode.md) |
 | F1–F4 | Vorschläge zum Ausgangscode | Befunde, Abschnitt 6 |
 | S1–S4 | Fehler der Sperre im Ausgangscode (Teil von G4) | Befunde, G4 (in `v1dev` behoben; Beschreibung in der ersten Fassung, Fork-Stand `838280e`) |
 | Plan Punkt 1–12 | Umbau nach der ersten Testrunde (`v14`) | Testprotokoll, Abschnitt 4 |
