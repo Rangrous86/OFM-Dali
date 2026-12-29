@@ -2,33 +2,30 @@
 
 **Für den Maintainer, getrennt von der RGBW-Erweiterung.** Beim Entwickeln und Testen der RGBW-Erweiterung (Fork `Rangrous86/OFM-Dali`) sind Stellen im bestehenden Code von `OpenKNX/OFM-Dali` und in der Bibliothek `OpenKNX/dali` aufgefallen, die **nicht** aus der RGBW-Erweiterung stammen. Sie sind hier gesammelt, damit sie unabhängig vom RGBW-Pull-Request bewertet werden können.
 
-- **Stand dieser Fassung:** am 22.12.2026 gegen `OpenKNX/OFM-Dali` `v1dev`, Commit `493201d`, und den PR-Stand `rgbw-v2` geprüft. Inzwischen in `v1dev` behobene Punkte stehen kurz in Abschnitt 2, im RGBW-PR behobene in Abschnitt 3. Die erste Fassung (Basis `a120578`) steht im Fork-Stand [`838280e`](https://github.com/Rangrous86/OFM-Dali/blob/838280eca557df94751789d740f3f65e811e387e/doc/RGBW-Befunde-Ausgangscode.md).
+- **Stand dieser Fassung:** am 29.12.2026 gegen `OpenKNX/OFM-Dali` `v1dev`, Commit `2be0653`, geprüft. Der RGBW-PR (#8) ist seit dem 23.12.2026 enthalten (`e761b91`). „Geprüft am Stand `493201d`“ bei den offenen Punkten nennt die erste Prüfung nach dem Review; die Fehler in Abschnitt 4 sind im Code von `2be0653` unverändert vorhanden. Die Punkte in Abschnitt 5 und 6 wurden dabei nicht einzeln neu geprüft. Behobene Punkte stehen kurz in den Abschnitten 1 bis 3. Die erste Fassung (Basis `a120578`) steht im Fork-Stand [`838280e`](https://github.com/Rangrous86/OFM-Dali/blob/838280eca557df94751789d740f3f65e811e387e/doc/RGBW-Befunde-Ausgangscode.md).
 - Gefunden durch Code-Durchsicht (ab 18.11.2026), Hardware-Tests mit zwei DA4-M (RGBW) am `GW-REG1-Dali` (19.–23.11.2026) und den Hardwaretest nach dem Review (20.–22.12.2026, RP2040- und ESP32-Gateway, DA4-M als RGBW, RGB, Tc und DT6; [Testprotokoll, Abschnitt 9](RGBW-Testprotokoll.md#9-überarbeitung-nach-dem-review-rgbw-v2-und-hardwaretest-rp2040esp32)). Befunde zu anderen Treibertypen ohne Test sind aus dem Code abgeleitet.
-- Die Nummern G1–G25 und F1–F4 sind dieselben wie im [Testprotokoll](RGBW-Testprotokoll.md); G26–G36 stammen aus dem Hardwaretest und der Code-Durchsicht nach dem Review. Begriffe und Kürzel: [README, Abschnitt 12](../README.md#12-begriffe-und-kürzel).
+- Die Nummern G1–G25 und F1–F4 sind dieselben wie im [Testprotokoll](RGBW-Testprotokoll.md); G26–G36 stammen aus dem Hardwaretest und der Code-Durchsicht nach dem Review, G37 aus Issue #16. Begriffe und Kürzel: [README, Abschnitt 12](../README.md#12-begriffe-und-kürzel).
 - Orte sind als Funktionsnamen angegeben; Zeilenangaben in älteren Texten beziehen sich auf `a120578`.
 
 ## Übersicht
 
 | Gruppe | Nummern |
 |---|---|
-| Bibliothek `OpenKNX/dali` | G1, G2 |
-| In `v1dev` inzwischen behoben | G3 (Pegel/Schalten), G4, G5, G7, G10, G14 (Umrechnung), G21 |
-| Im RGBW-PR behoben (alle Kanaltypen) | G3 (Farbe, nur gleicher Farbtyp), G28, G30 |
-| Fehler im Ausgangscode, offen | G6, G8, G9, G11, G12, G13, G16, G22, G23, G24, G25, G26, G29, G36; G35 (eigener PR) |
+| In der Bibliothek `OpenKNX/dali` behoben (im Gateway-Projekt noch nicht übernommen) | G1, G2 |
+| In `v1dev` inzwischen behoben | G3 (Pegel/Schalten), G4, G5, G7, G8, G10, G14 (Umrechnung), G21 |
+| Mit dem RGBW-PR (#8) in `v1dev` behoben (alle Kanaltypen) | G3 (Farbe, nur gleicher Farbtyp), G28, G30 |
+| Fehler im Ausgangscode, offen | G6, G9, G11, G12, G13, G16, G22, G23, G24, G25, G26, G29 (Issue #14), G35 (PR #15), G36, G37 (Issue #16) |
 | Nur Log, Warnungen, Hinweise | G15, G17, G18, G19, G27, G31, G32, G33, G34 |
 | Ideen und Vorschläge | G20, F1, F2, F3, F4 |
 | Mögliche Verbesserungen an der RGBW-Erweiterung | Abschnitt 7 (ohne Nummer) |
 
-**Vorgehen:** Diese Befunde sind nicht Teil des RGBW-PR, außer den in Abschnitt 3 genannten. Vorschlag: nach dem RGBW-PR in eigenen, kleinen PRs bzw. Issues nach Themen beheben (Reihenfolge nach Absprache); G1 und G2 betreffen die Bibliothek `OpenKNX/dali`, G31–G33 das Geräteprojekt bzw. andere Bibliotheken.
+**Vorgehen:** Die offenen Befunde sind nicht Teil des RGBW-PR. Vorschlag: in eigenen, kleinen PRs bzw. Issues nach Themen beheben (Reihenfolge nach Absprache); G31–G33 betreffen das Geräteprojekt bzw. andere Bibliotheken.
 
 Kurzliste der offenen Punkte:
 
 | # | Thema | betrifft |
 |---|---|---|
-| G1 | `getResponse` gibt nach dem Löschen die falsche Antwort zurück | alle Treiberabfragen |
-| G2 | `process` löscht Einträge während der Schleife | alle Treiberabfragen |
 | G6 | Fehlerobjekt wird nie gesetzt | alle Einzel-EVGs |
-| G8 | Gruppe: R/G/B-Wert liest für „HCL auf Manu“ den Haken des Einzel-EVGs | Gruppen mit HCL, Objekte R/G/B absolut |
 | G9 | Relatives Farbdimmen ändert die Farbe nicht | Farbtypen RGB/HSV |
 | G11 | Start: toter Code, Gruppen ohne Zustand | alle |
 | G12 | `RECALL MIN` mit Antworterwartung | relatives Dimmen |
@@ -39,12 +36,16 @@ Kurzliste der offenen Punkte:
 | G24 | HCL beachtet keine Sperre | alle mit HCL, auch RGBW |
 | G25 | Szenen beachten keine Sperre | alle, nur mit Szenen |
 | G26 | Geräteinfo: MASK als 102,8 %, Fehlerzeile bei DT8, Schleife blockiert | alle, beim Auslesen der Geräteinfo |
-| G29 | Relatives Farbdimmen: Status-Objekte werden überschrieben, falscher DPT | Farbtypen RGB/HSV |
+| G29 | Relatives Farbdimmen: Status-Objekte werden überschrieben, falscher DPT (Issue #14) | Farbtypen RGB/HSV |
+| G35 | Falscher Status, wenn direkt nach dem relativen Dimmen ein neuer Befehl kommt (PR #15) | alle |
 | G36 | Relatives Dimmen direkt nach einer Farbe bricht den Farbwechsel ab | alle Farbtypen (nachgewiesen bei RGBW) |
+| G37 | Einschalten mit HCL-Farbtemperatur bricht den Helligkeits-Fade ab (Issue #16) | TW mit HCL |
 
 ## 1. Bibliothek `OpenKNX/dali`
 
-Diese Punkte gehören an das Repository der Bibliothek. Sie betreffen **jede** Abfrage an einen Treiber (Pegel, Status, Fehler, Gruppen, Adressierung, Farbe), also alle Kanaltypen und Funktionen.
+**Beide Punkte sind in der Bibliothek behoben** (`OpenKNX/dali`, Commit `4d77720` vom 01.12.2026; am 29.12.2026 geprüft). Das Gateway-Projekt `GW-REG1-Dali`, Branch `v1dev`, verweist in `dependencies.txt` noch auf `b0d8e33` ohne die Korrektur. Die Beschreibung bleibt deshalb stehen.
+
+Sie betreffen **jede** Abfrage an einen Treiber (Pegel, Status, Fehler, Gruppen, Adressierung, Farbe), also alle Kanaltypen und Funktionen.
 
 ### G1 – `Master::getResponse` gibt nach dem Löschen die falsche Antwort zurück
 
@@ -52,8 +53,7 @@ Diese Punkte gehören an das Repository der Bibliothek. Sie betreffen **jede** A
 - **Was passiert:** Eine Abfrage an einen Treiber bekommt eine Nummer, die Antwort landet in einer Liste (`_responses`). `getResponse` sucht den Eintrag mit `for(auto &r : _responses)`. `r` ist dabei ein **Verweis** auf die Stelle in der Liste, keine Kopie. Ist die Antwort fertig, wird der Eintrag mit `removeResponse(ref)` gelöscht und danach `return r;` ausgeführt. Nach dem Löschen rücken alle folgenden Einträge eine Stelle nach vorn; `r` zeigt dann auf die **nächste** Antwort (oder hinter das Listenende).
 - **Folge:** Mit nur einer offenen Abfrage fällt es meist nicht auf (der Speicher enthält noch die alten Werte). Sind **zwei Abfragen gleichzeitig offen**, bekommt die erste die Antwort der zweiten, z. B. übernimmt Kanal A den Pegel von Kanal B, und die Antwort für B ist verloren.
 - **Betrifft:** alle Kanaltypen, sobald zwei Abfragen überlappen (z. B. mehrere Kanäle mit zyklischer Pegelabfrage, Fehlerabfrage parallel zur Pegelabfrage).
-- **Stand:** offen (Bibliothek unverändert).
-- **Vorschlag:** erst kopieren, dann löschen: `Response copy = r; removeResponse(ref); unlock(); return copy;`
+- **Stand:** behoben in `4d77720` (erst kopieren, dann löschen).
 
 ### G2 – `Master::process` löscht Einträge während der Schleife
 
@@ -61,26 +61,26 @@ Diese Punkte gehören an das Repository der Bibliothek. Sie betreffen **jede** A
 - **Was passiert:** Die Funktion läuft mit `for(auto &r : _responses)` über die Liste der offenen Antworten und ruft **innerhalb** der Schleife `removeResponse()` auf (Antwort älter als 100 ms und nicht abgeholt, oder Telegramm nach 10 s nicht gesendet). Das Löschen aus einem `std::vector` während einer Schleife über denselben Vektor ist in C++ nicht erlaubt (undefiniertes Verhalten): Der folgende Eintrag wird übersprungen, am Listenende kann über das Ende hinaus gelesen werden.
 - **Folge:** Einzelne Einträge werden in diesem Durchlauf nicht geprüft; im ungünstigen Fall falscher Speicherzugriff. Außerdem: Eine Antwort, die nicht innerhalb von 100 ms nach dem Senden abgeholt wird, wird verworfen. Wer seltener als alle 100 ms nachfragt (z. B. weil die Schleife gerade länger dauert, G18), verliert die Antwort.
 - **Betrifft:** alle Treiberabfragen.
-- **Stand:** offen (Bibliothek unverändert).
-- **Vorschlag:** Schleife mit Iterator und `it = _responses.erase(it)` oder Löschen nach der Schleife (`erase`/`remove_if`); die 100 ms ggf. großzügiger.
+- **Stand:** behoben in `4d77720` (Schleife über den Index). Die Grenze von 100 ms ist geblieben.
 
 ## 2. In `v1dev` inzwischen behoben
 
-Diese Punkte sind am Stand `493201d` nicht mehr vorhanden. Die Beschreibung der ersten Fassung steht im Fork-Stand `838280e`.
+Diese Punkte sind in `v1dev` nicht mehr vorhanden, unabhängig vom RGBW-PR. Die Beschreibung der ersten Fassung steht im Fork-Stand `838280e`.
 
 | # | Thema | Stand in `v1dev` |
 |---|---|---|
-| G3 | Zustand/Status der Einzelkanäle nach Gruppenbefehl | Gruppen geben Schalten und Pegel an ihre Mitglieder weiter (`setGroupState`). Die Farbe führt der RGBW-PR nach (Abschnitt 3) |
+| G3 | Zustand/Status der Einzelkanäle nach Gruppenbefehl | Gruppen geben Schalten und Pegel an ihre Mitglieder weiter (`setGroupState`). Die Farbe kam mit dem RGBW-PR dazu (Abschnitt 3) |
 | G4 | Sperre: fünf Fehler in `koHandleLock` | behoben: Anschalten/Ausschalten, Umrechnung des festen Werts, Parameter der Gruppe, Zustand und Status. Mit dem RGBW-PR nutzt RGBW diese Sperre |
 | G5 | Broadcast *Dimmen absolut* rechnet falsch | nutzt `dpt5ToPercent` und `percentToArc` |
 | G7 | Treppenhaus: falscher *Dimmen Status* beim Einschalten | keine doppelte Umrechnung mehr |
+| G8 | Gruppe: *Rot/Grün/Blau absolut* las für „HCL auf Manu“ den Haken des Einzel-EVGs | behoben am 23.12.2026 (`c33ca61`). In `koHandleColor` sind in einer Logzeile (`AutoConf`) die beiden Parameter noch vertauscht, das betrifft nur die Ausgabe |
 | G10 | HSV schreibt V in *Dimmen Status* | nicht mehr vorhanden |
 | G14 | Randwerte der Prozent-Umrechnung | `percentToArc` begrenzt auf 1–254; die Anzeige von 255 (MASK) bei der Geräteinfo siehe G26 |
 | G21 | Zeiger `currentDimmValue` anfangs nicht gesetzt | im Header mit `&currentStep` vorbelegt |
 
-## 3. Im RGBW-PR behoben (alle Kanaltypen)
+## 3. Mit dem RGBW-PR behoben (alle Kanaltypen)
 
-Diese Punkte sind im PR-Stand `rgbw-v2` korrigiert und in der PR-Beschreibung genannt.
+Diese Punkte sind mit dem RGBW-PR (#8, `e761b91`) seit dem 23.12.2026 in `v1dev` korrigiert und in der PR-Beschreibung genannt.
 
 ### G3 (Farbe) – Farbstatus der Einzelkanäle nach Farbbefehl an die Gruppe
 
@@ -108,16 +108,6 @@ Diese Punkte sind im PR-Stand `rgbw-v2` korrigiert und in der PR-Beschreibung ge
 - **Folge:** *Fehlerstatus auslesen* = Ja hat keine Wirkung: Das Fehlerobjekt bleibt immer auf seinem Anfangswert, auch wenn ein Treiber nicht antwortet.
 - **Betrifft:** alle Einzel-EVGs mit *Fehlerstatus auslesen*.
 - **Stand:** offen (geprüft am Stand `493201d`).
-
-### G8 – Gruppe: Umschalten von HCL auf *Manu* bei einzelnen R/G/B-Werten liest den Parameter des falschen Kanals
-
-- **Hintergrund:** Läuft HCL im Modus *Auto*, stellt die Kurve Helligkeit und Farbtemperatur selbst nach. Schickt man von Hand eine Farbe, soll HCL auf *Manu* wechseln, damit die Kurve die Farbe nicht gleich wieder überschreibt. Ob das passiert, legt man je Einzel-EVG und je Gruppe in der ETS fest: HCL Einstellungen → *Der automatische Modus wird verlassen, wenn ...* → *Farbe/Temperatur geändert wird* (ab Werk angehakt).
-- **Wo:** `DaliChannel::koHandleColorAbs`. Diese Funktion verarbeitet die drei einzelnen Objekte *Rot/Grün/Blau absolut*.
-- **Was passiert:** Die Abfrage lautet `if(_isGroup ? ParamDGW_hcl_manu_col : ParamDGW_hcl_manu_col)`. Beide Zweige lesen `ParamDGW_`, also den Parameter eines **Einzel-EVGs**. Bei einer Gruppe müsste `ParamDGWG_hcl_manu_col` stehen. So liest Gruppe 3 den Haken von Einzel-EVG A3.
-- **Folge:** Ob ein R/G/B-Wert an eine Gruppe deren HCL auf *Manu* schaltet, hängt nicht vom Haken der Gruppe ab, sondern vom Haken des Einzel-EVGs mit derselben Nummer. Ab Werk sind beide angehakt, daher fällt es nur auf, wenn man die beiden unterschiedlich einstellt.
-- **Betrifft:** nur Gruppen mit HCL, und nur die einzelnen Objekte *Rot/Grün/Blau absolut*. Das gemeinsame Farbobjekt (`koHandleColor`) und das relative Farbdimmen lesen den Parameter richtig.
-- **Stand:** offen (geprüft am Stand `493201d`; `koHandleColorAbs` ändert dieser PR nur beim Status, siehe G28).
-- **Vorschlag:** `ParamDGW_hcl_manu_col` im ersten Zweig durch `ParamDGWG_hcl_manu_col` ersetzen. Nebenbei: In `koHandleColor` sind in der zweiten Logzeile `AutoConf` die beiden Parameter vertauscht (betrifft nur die Ausgabe im Log).
 
 ### G9 – Relatives Farbdimmen ändert die Farbe nicht
 
@@ -197,9 +187,9 @@ Diese Punkte sind im PR-Stand `rgbw-v2` korrigiert und in der PR-Beschreibung ge
 - **Wo:** `DaliChannel::setHcl` / `setBrightness` / `setTemperature`.
 - **Was passiert:** Steht *HCL anwenden* auf „Auch wenn eingeschaltet ist“ und gilt der Kanal als eingeschaltet, sendet die HCL jede Minute einen Pegel (und ggf. eine Farbtemperatur) an die Lampe, **auch während einer Sperre**.
 - **Folge:** Eine gesperrte Lampe ändert trotzdem ihre Helligkeit.
-- **Betrifft:** alle Kanaltypen mit HCL, seit der Überarbeitung nach dem Review auch RGBW (RGBW nutzt die gemeinsame Sperre, der eigene Zweig ist entfernt).
+- **Betrifft:** alle Kanaltypen mit HCL, auch RGBW (RGBW nutzt die gemeinsame Sperre, der eigene Zweig ist entfernt).
 - **Stand:** offen (geprüft am Stand `493201d`). Die frühere Korrektur im RGBW-Zweig (`v15b`, H6b) ist mit der gemeinsamen Sperre entfallen.
-- **Vorschlag:** zusammen mit dem Nachführen beim Entsperren (eigener PR nach dem RGBW-PR, nach Absprache) für alle Kanaltypen lösen: Während der Sperre nichts an die Lampe senden, den Kurvenwert aber merken.
+- **Vorschlag:** zusammen mit dem Nachführen beim Entsperren (eigener PR, nach Absprache) für alle Kanaltypen lösen: Während der Sperre nichts an die Lampe senden, den Kurvenwert aber merken.
 
 ### G25 – Szenen beachten keine Sperre
 
@@ -228,16 +218,16 @@ Diese Punkte sind im PR-Stand `rgbw-v2` korrigiert und in der PR-Beschreibung ge
 - **Was passiert:** `GroupObject& ko = knx.getGroupObject(…rgb_state…)` und danach `ko = knx.getGroupObject(…red_state…)` usw. Die zweite Zeile setzt nicht den Verweis neu, sondern **kopiert** das Rot-Objekt in den Tabelleneintrag des RGB-Status-Objekts (die implizite Kopierzuweisung von `GroupObject` existiert; nur der Kopierkonstruktor ist gelöscht). Am Ende steht im Eintrag des RGB-Status das Blau-Objekt. Zusätzlich wird mit `Dpt(5, 1)` statt `Dpt(5, 4)` geschrieben.
 - **Folge:** Nach einem relativen Farbdimmen ist das RGB-Status-Objekt mit der Gruppenadresse von *Blau Status* verbunden; 3 Byte werden in einen 1-Byte-Puffer geschrieben (Speicherüberlauf). Die Einzelwerte werden wie Prozent statt als Rohwert umgerechnet.
 - **Betrifft:** Farbtypen RGB/HSV mit relativen Farbobjekten (zusammen mit G9).
-- **Stand:** offen (Codeprüfung 19.12., im Nachbau bestätigt; Issue-Text vorbereitet).
+- **Stand:** offen (Codeprüfung 19.12., im Nachbau bestätigt), gemeldet als Issue #14.
 - **Vorschlag:** je Objekt einen eigenen Verweis bzw. `sendKoStateOnChange` wie in `handleColorRGB` verwenden, Einzelwerte mit `Dpt(5, 4)`.
 
 ### G35 – Falscher Status, wenn direkt nach dem relativen Dimmen ein neuer Befehl kommt
 
 - **Wo:** `DaliChannel::loopDimming` (Endabfrage), `loopQueryLevel`, `setDimmState`, `setGroupState`.
-- **Was war:** Etwa 200 ms nach dem letzten `UP`/`DOWN` fragt das Gateway den Endpegel ab (`_dimmFinalQuery`). Kommt vorher ein neuer Befehl (*Aus*, *Ein*, *Dimmen absolut*, Sperre), blieb die Abfrage bestehen.
+- **Was passiert:** Etwa 200 ms nach dem letzten `UP`/`DOWN` fragt das Gateway den Endpegel ab (`_dimmFinalQuery`). Kommt vorher ein neuer Befehl (*Aus*, *Ein*, *Dimmen absolut*, Sperre), bleibt die Abfrage bestehen.
 - **Folge:** Der Treiber antwortet mit einem Pegel mitten aus dem neuen Fade. Der Status meldet z. B. „Ein, 15 %“ und bleibt so stehen, obwohl die Lampe aus ist. Das Zeitfenster ist rund 0,2 s nach dem Loslassen.
 - **Betrifft:** alle Kanaltypen, Einzel-EVG und Gruppen. Am Gerät mit RGBW gezeigt (ES7b, 22.12.); für DT6 im Nachbau am PC: 40 von 88 Fällen falsch, mit der Korrektur keiner.
-- **Korrektur:** eigener PR auf `v1dev` (`ab5607c`). Ein neuer Pegelbefehl verwirft die Endabfrage, eine Antwort, die schon unterwegs ist, wird ignoriert (`dropLevelQuery()`); die regelmäßige Abfrage wartet, bis die Endabfrage durch ist. Getestet mit RGBW (ES7b) und RGB (ES8d).
+- **Stand:** offen, Korrektur in PR #15 (`ab5607c`). Ein neuer Pegelbefehl verwirft die Endabfrage, eine Antwort, die schon unterwegs ist, wird ignoriert (`dropLevelQuery()`); die regelmäßige Abfrage wartet, bis die Endabfrage durch ist. Getestet mit RGBW (ES7b) und RGB (ES8d).
 - **Nicht abgedeckt:** eine Szene direkt nach dem Dimmen; dort kennt das Gateway den neuen Pegel nicht (F4).
 
 ### G36 – Relatives Dimmen direkt nach einer Farbe bricht den Farbwechsel ab
@@ -249,6 +239,16 @@ Diese Punkte sind im PR-Stand `rgbw-v2` korrigiert und in der PR-Beschreibung ge
 - **Stand:** offen. Im RGBW-PR nach Absprache als bekannte Einschränkung beschrieben, eine Lösung wird im neuen Jahr besprochen (auch im Zusammenhang mit virtuellen EVGs im Gateway).
 - **Möglicher Weg:** nach dem relativen Dimmen die gespeicherte Farbe einmal nachsenden, unmittelbar vor der Endabfrage; nicht nach Szene oder Broadcast und nicht, wenn direkt ein anderer Befehl folgt. Für RGBW war das im Zwischenstand `6ee8b33` (Fork, Branch `rgbw-pr-v2`) umgesetzt und getestet (ES6, ES7).
 - **Aufwand, gemessen am ESP32:** RAM 71.232 Byte mit und 70.912 Byte ohne Nachsenden, also 320 Byte (4 Byte je Kanal bzw. Gruppe, 0,1 % des RAM). Kein zusätzlicher Timer; auf dem DALI-Bus einmalig etwa 0,3 s bei RGBW. Für einen PR neu messen (nur Nachsenden an/aus, auch RP2040).
+
+### G37 – Einschalten mit HCL-Farbtemperatur bricht den Helligkeits-Fade ab
+
+- **Wo:** `DaliChannel::handleSwitchNormal` und `handleSwitchStaircase`, mit `setTemperature`.
+- **Was passiert:** Beim Einschalten mit HCL sendet das Gateway erst den Pegel (`DAPC`) und danach die Farbtemperatur mit `ACTIVATE`. Beides startet einen Fade, der Treiber kann aber nur einen ausführen (Testprotokoll B1, B13). Der zweite bricht den ersten ab.
+- **Folge:** Die Lampe bleibt fast dunkel stehen, der Status meldet den vollen Wert.
+- **Nachgewiesen:** gemeldet in Issue #16 mit einem eldoLED (Fade 0,7 s, `ACTIVATE` nach 161 ms, Pegel 50 statt 234). Am 26.12.2026 mit einem DA4-M (Tc, Gruppe mit HCL, Fade 1,0 s) nachgestellt: `ACTIVATE` nach 170 ms, Pegel 45 (0,33 %) statt 254, Status 100 %.
+- **Betrifft:** Farbtyp TW mit HCL-Farbtemperatur, Einzel-EVG und Gruppen. Aus dem Code abgeleitet, nicht getestet: dieselbe Ursache bei einer Kurve mit Farbtemperatur **und** Helligkeit („auch wenn eingeschaltet“, jede Minute beide Befehle nacheinander) und bei einer Farbtemperatur während eines laufenden Fades.
+- **Stand:** offen. RGBW ist nicht betroffen (temporäre Farbe und Pegel in einem Fade).
+- **Vorschlag:** Reihenfolge ändern: erst die Farbtemperatur als temporären Wert ohne `ACTIVATE`, direkt danach der Pegel, wie bei RGBW. Setzt die automatische Aktivierung im Treiber voraus. So auch im Issue besprochen; am DA4-M mit TW noch nicht getestet.
 
 ## 5. Nur Log, Warnungen, Hinweise
 
